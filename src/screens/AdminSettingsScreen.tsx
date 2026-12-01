@@ -1171,7 +1171,7 @@ export const AdminSettingsScreen: React.FC<{ onClose: () => void }> = ({ onClose
                     <div className="space-y-2">
                       <p className="font-bold text-sm text-brand-dark">iWare XS-80BT Auto Cutter</p>
                       <p className="text-xs text-brand-muted">
-                        Pilih XS-80BT sebagai printer aktif di Cleanter. Preset ini mengaktifkan potong otomatis, mencerahkan foto, dan meminimalkan ruang kosong di tepi cetakan.
+                        Pilih XS-80BT sebagai printer aktif di Cleanter. Preset ini mengaktifkan potong otomatis, mengurangi area hitam pada foto, dan meminimalkan ruang kosong di tepi cetakan.
                       </p>
                       <button
                         type="button"
@@ -1180,7 +1180,7 @@ export const AdminSettingsScreen: React.FC<{ onClose: () => void }> = ({ onClose
                           showHeader: false, headerHeight: 0, showFooter: false, footerHeight: 0,
                           cutPaper: true, feedLines: 1, mockPrinter: false,
                           printOriginalPhoto: false,
-                          printCalibration: { brightness: 1.25, contrast: 0.7, gamma: 1.15, method: 'grayscale', threshold: 128 },
+                          printCalibration: { brightness: 1.3, contrast: 0.6, gamma: 1.4, method: 'grayscale', threshold: 128 },
                         }))}
                         className="px-3 py-2 rounded-lg bg-brand-blue text-white text-xs font-bold"
                       >

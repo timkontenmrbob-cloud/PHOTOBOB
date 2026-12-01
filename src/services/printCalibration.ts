@@ -11,14 +11,25 @@ export function calibratePixels(source: Uint8ClampedArray, width: number, height
   const brightness = Math.min(1.6, Math.max(0.6, options.brightness));
   const contrast = Math.min(1.6, Math.max(0.5, options.contrast));
   const gamma = Math.min(2, Math.max(0.5, options.gamma));
+  const adjustTone = (value: number) => {
+    if (value >= 254.99) return 255;
+    const adjusted = Math.min(255, Math.max(0, (value - 128) * contrast + 128 + (brightness - 1) * 255));
+    return 255 * Math.pow(adjusted / 255, 1 / gamma);
+  };
   for (let i = 0; i < tone.length; i++) {
     const offset = i * 4;
     const alpha = source[offset + 3] / 255;
+    if (options.method === 'color') {
+      for (let channel = 0; channel < 3; channel++) {
+        result[offset + channel] = Math.round(adjustTone(source[offset + channel] * alpha + 255 * (1 - alpha)));
+      }
+      result[offset + 3] = 255;
+      continue;
+    }
     const gray = (source[offset] * 0.2126 + source[offset + 1] * 0.7152 + source[offset + 2] * 0.0722) * alpha + 255 * (1 - alpha);
-    // Preserve pure white margins so reduced contrast does not ink blank paper.
-    const adjusted = gray >= 254.99 ? 255 : Math.min(255, Math.max(0, (gray - 128) * contrast + 128 + (brightness - 1) * 255));
-    tone[i] = 255 * Math.pow(adjusted / 255, 1 / gamma);
+    tone[i] = adjustTone(gray);
   }
+  if (options.method === 'color') return result;
   for (let y = 0; y < height; y++) {
     const direction = y % 2 ? -1 : 1;
     for (let x = direction === 1 ? 0 : width - 1; x >= 0 && x < width; x += direction) {

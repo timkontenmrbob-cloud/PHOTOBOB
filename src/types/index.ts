@@ -23,7 +23,7 @@ export interface PrintCalibration {
   brightness: number;
   contrast: number;
   gamma: number;
-  method: 'original' | 'grayscale' | 'diffusion' | 'threshold';
+  method: 'original' | 'color' | 'grayscale' | 'diffusion' | 'threshold';
   threshold: number;
 }
 

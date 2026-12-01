@@ -17,7 +17,7 @@ function routeName(settings: AdminSettings) {
     ? settings.qzUseRawEscpos ? 'ESC/POS via QZ' : 'Driver Windows via QZ'
     : settings.printerMode === 'windows-usb' ? 'Chrome / USB' : 'Bluetooth / Cleanter';
 }
-const methodName = (method: string) => method === 'original' ? 'Foto asli tanpa filter' : method === 'diffusion' ? 'Titik halus' : method === 'threshold' ? 'Hitam putih tegas' : 'Grayscale natural';
+const methodName = (method: string) => method === 'original' ? 'Foto asli tanpa filter' : method === 'color' ? 'Warna dengan koreksi ringan' : method === 'diffusion' ? 'Titik halus' : method === 'threshold' ? 'Hitam putih tegas' : 'Grayscale natural';
 
 async function loadImage(url: string) {
   const image = new Image();
@@ -237,6 +237,7 @@ export const PrintCalibrationPanel: React.FC<Props> = ({ settings, onChange, onS
         <label className="block text-sm font-semibold">Olahan Foto
           <select className={`${inputClass} mt-1`} value={raw && cal.method === 'grayscale' ? 'diffusion' : cal.method} onChange={event => updateCal({ method: event.target.value as PrintCalibration['method'] })}>
             <option value="original">Foto asli · tanpa filter warna atau tekstur</option>
+            <option value="color">Warna asli · koreksi kontras ringan</option>
             {!raw && <option value="grayscale">Grayscale natural · tanpa tekstur aplikasi</option>}
             <option value="diffusion">Titik halus · gradasi foto</option>
             <option value="threshold">Hitam putih tegas · tanpa gradasi</option>

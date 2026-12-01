@@ -1180,7 +1180,7 @@ export const AdminSettingsScreen: React.FC<{ onClose: () => void }> = ({ onClose
                           showHeader: false, headerHeight: 0, showFooter: false, footerHeight: 0,
                           cutPaper: true, feedLines: 1, mockPrinter: false,
                           printOriginalPhoto: false,
-                          printCalibration: { brightness: 1.25, contrast: 0.9, gamma: 1.15, method: 'grayscale', threshold: 128 },
+                          printCalibration: { brightness: 1.25, contrast: 0.7, gamma: 1.15, method: 'grayscale', threshold: 128 },
                         }))}
                         className="px-3 py-2 rounded-lg bg-brand-blue text-white text-xs font-bold"
                       >

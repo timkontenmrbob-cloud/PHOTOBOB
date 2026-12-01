@@ -1171,13 +1171,14 @@ export const AdminSettingsScreen: React.FC<{ onClose: () => void }> = ({ onClose
                     <div className="space-y-2">
                       <p className="font-bold text-sm text-brand-dark">iWare XS-80BT Auto Cutter</p>
                       <p className="text-xs text-brand-muted">
-                        Pilih XS-80BT sebagai printer aktif di Cleanter. Preset ini mengaktifkan perintah potong dan mencerahkan foto sebelum Cleanter mengubahnya menjadi titik thermal.
+                        Pilih XS-80BT sebagai printer aktif di Cleanter. Preset ini mengaktifkan potong otomatis, mencerahkan foto, dan meminimalkan ruang kosong di tepi cetakan.
                       </p>
                       <button
                         type="button"
                         onClick={() => setFormData((prev) => ({
-                          ...prev, paperWidth: 80, rasterDotWidth: 576, marginHorizontal: 16,
-                          cutPaper: true, feedLines: 3, mockPrinter: false,
+                          ...prev, paperWidth: 80, rasterDotWidth: 576, marginHorizontal: 0,
+                          showHeader: false, headerHeight: 0, showFooter: false, footerHeight: 0,
+                          cutPaper: true, feedLines: 1, mockPrinter: false,
                           printOriginalPhoto: false,
                           printCalibration: { brightness: 1.25, contrast: 0.9, gamma: 1.15, method: 'grayscale', threshold: 128 },
                         }))}
@@ -1224,7 +1225,7 @@ export const AdminSettingsScreen: React.FC<{ onClose: () => void }> = ({ onClose
                       setFormData({
                         ...formData,
                         rasterDotWidth: 576,
-                        marginHorizontal: 24,
+                        marginHorizontal: formData.printerMode === 'android-bluetooth' ? 0 : 24,
                         windowsPaperWidthMm: 80,
                         windowsPrintableWidthMm: 72,
                         windowsPageHeightMm: 80,
@@ -1233,7 +1234,7 @@ export const AdminSettingsScreen: React.FC<{ onClose: () => void }> = ({ onClose
                         headerHeight: 0,
                         showFooter: false,
                         footerHeight: 0,
-                        feedLines: 2,
+                        feedLines: formData.printerMode === 'android-bluetooth' ? 1 : 2,
                       });
                       alert('Ukuran berhasil dikalibrasi ke standar super hemat 80mm (Header & Footer Nonaktif)! Klik "Simpan Pengaturan" di bawah.');
                     }}
@@ -1374,7 +1375,7 @@ export const AdminSettingsScreen: React.FC<{ onClose: () => void }> = ({ onClose
                       <label className="block font-semibold mb-1">Margin Samping Foto (px)</label>
                       <input
                         type="number"
-                        min="16"
+                        min="0"
                         max="64"
                         value={formData.marginHorizontal}
                         onChange={(e) => setFormData({ ...formData, marginHorizontal: Number(e.target.value) })}

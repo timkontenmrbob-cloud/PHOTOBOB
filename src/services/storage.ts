@@ -1,9 +1,10 @@
 import { AdminSettings } from '../types';
 
 const SETTINGS_KEY = 'photobox_admin_settings_v5';
-const XS80BT_PRESET_KEY = 'photobox_xs80bt_preset_v1';
+const XS80BT_PRESET_KEY = 'photobox_xs80bt_preset_v2';
+const PREVIOUS_XS80BT_PRESET_KEY = 'photobox_xs80bt_preset_v1';
 const XS80BT_CALIBRATION = {
-  brightness: 1.35, contrast: 0.5, gamma: 1.35, method: 'grayscale' as const, threshold: 128,
+  brightness: 1.25, contrast: 0.7, gamma: 1.2, method: 'grayscale' as const, threshold: 128,
 };
 
 function isMobilePlatform(): boolean {
@@ -87,7 +88,18 @@ function migrateXS80BTPreset(settings: AdminSettings): AdminSettings {
   if (!mobileDefault || settings.printerMode !== 'android-bluetooth' || settings.paperWidth !== 80 || localStorage.getItem(XS80BT_PRESET_KEY)) {
     return settings;
   }
-  const updated = applyXS80BTPreset(settings);
+  const previousPresetApplied = localStorage.getItem(PREVIOUS_XS80BT_PRESET_KEY) === '1';
+  const calibration = settings.printCalibration;
+  if (previousPresetApplied && (
+    settings.printOriginalPhoto !== false || calibration?.brightness !== 1.35 ||
+    calibration.contrast !== 0.5 || calibration.gamma !== 1.35 || calibration.method !== 'grayscale'
+  )) {
+    localStorage.setItem(XS80BT_PRESET_KEY, '1');
+    return settings;
+  }
+  const updated = previousPresetApplied
+    ? { ...settings, printCalibration: { ...XS80BT_CALIBRATION } }
+    : applyXS80BTPreset(settings);
   saveSettings(updated);
   localStorage.setItem(XS80BT_PRESET_KEY, '1');
   return updated;

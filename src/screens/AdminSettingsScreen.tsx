@@ -1171,22 +1171,9 @@ export const AdminSettingsScreen: React.FC<{ onClose: () => void }> = ({ onClose
                     <div className="space-y-2">
                       <p className="font-bold text-sm text-brand-dark">iWare XS-80BT Auto Cutter</p>
                       <p className="text-xs text-brand-muted">
-                        Pilih XS-80BT sebagai printer aktif di Cleanter. Preset ini mengaktifkan potong otomatis, mengurangi area hitam pada foto, dan meminimalkan ruang kosong di tepi cetakan.
+                        Default otomatis untuk Android 80 mm: area hitam lebih sedikit, kontras lebih lembut, potong otomatis aktif, dan margin aplikasi minimum. Pilih XS-80BT sebagai printer aktif di Cleanter.
                       </p>
-                      <button
-                        type="button"
-                        onClick={() => setFormData((prev) => ({
-                          ...prev, paperWidth: 80, rasterDotWidth: 576, marginHorizontal: 0,
-                          showHeader: false, headerHeight: 0, showFooter: false, footerHeight: 0,
-                          cutPaper: true, feedLines: 1, mockPrinter: false,
-                          printOriginalPhoto: false,
-                          printCalibration: { brightness: 1.3, contrast: 0.6, gamma: 1.4, method: 'grayscale', threshold: 128 },
-                        }))}
-                        className="px-3 py-2 rounded-lg bg-brand-blue text-white text-xs font-bold"
-                      >
-                        Gunakan Preset XS-80BT
-                      </button>
-                      <p className="text-xs text-brand-muted">Klik Simpan Pengaturan, lalu cetak satu sampel foto. Jika cutter tetap tidak bergerak, periksa dukungan perintah potong di Cleanter untuk model ini.</p>
+                      <p className="text-xs text-brand-muted">Pengaturan lama 80 mm diperbarui otomatis sekali saat aplikasi dibuka ulang. Cetak satu sampel foto untuk mengecek hasil fisik.</p>
                     </div>
                     <div className="border-t border-blue-200 pt-3 space-y-2">
                       <p className="font-bold text-sm text-brand-dark">GOOJPRT PT210 — Uji dari HP</p>

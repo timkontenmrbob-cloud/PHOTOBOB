@@ -351,7 +351,7 @@ export const AdminSettingsScreen: React.FC<{ onClose: () => void }> = ({ onClose
                   ? 'Windows — Automatic Printing (QZ Tray / iWare)'
                   : formData.printerMode === 'windows-usb'
                   ? 'Windows USB — Browser Print (iWare)'
-                  : 'Android Bluetooth — Event (VSC TM-80D)'}
+                  : 'Android Bluetooth — Cleanter'}
               </span>
             </p>
           </div>
@@ -1053,14 +1053,14 @@ export const AdminSettingsScreen: React.FC<{ onClose: () => void }> = ({ onClose
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="font-bold text-base text-brand-dark">
-                    Uji Cetak Kalibrasi ({formData.printerMode === 'windows-qz' ? (formData.qzPrinterName || 'iWare IW D260UL (QZ Tray)') : formData.printerMode === 'windows-usb' ? 'iWare IW D260UL (Browser)' : 'VSC TM-80D'})
+                    Uji Cetak Kalibrasi ({formData.printerMode === 'windows-qz' ? (formData.qzPrinterName || 'iWare IW D260UL (QZ Tray)') : formData.printerMode === 'windows-usb' ? 'iWare IW D260UL (Browser)' : 'Android Cleanter'})
                   </h3>
                   <p className="text-xs text-brand-muted">
                     {formData.printerMode === 'windows-qz'
                       ? 'Kirimkan sampel pola kalibrasi langsung via QZ Tray tanpa dialog cetak browser'
                       : formData.printerMode === 'windows-usb'
                       ? 'Membuka dialog cetak Windows dengan struk kalibrasi 80mm'
-                      : 'Kirimkan sampel pola kalibrasi langsung ke VSC TM-80D via Cleanter'}
+                      : 'Kirimkan sampel pola kalibrasi ke printer aktif di Cleanter'}
                   </p>
                 </div>
                 <button
@@ -1167,25 +1167,46 @@ export const AdminSettingsScreen: React.FC<{ onClose: () => void }> = ({ onClose
                 </div>
 
                 {formData.printerMode === 'android-bluetooth' && (
-                  <div className="p-3 bg-blue-50 rounded-xl border border-blue-200 space-y-2">
-                    <p className="font-bold text-sm text-brand-dark">GOOJPRT PT210 — Uji dari HP</p>
-                    <p className="text-xs text-brand-muted">
-                      Kertas 58 mm, area cetak 48 mm (384 dots), tanpa pemotong otomatis.
-                      Pilih PT210 sebagai printer default di Cleanter pada HP yang sama.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => setFormData((prev) => ({
-                        ...prev, paperWidth: 58, rasterDotWidth: 384, marginHorizontal: 8,
-                        showHeader: false, headerHeight: 0, showFooter: false, footerHeight: 0,
-                        cutPaper: false, feedLines: 3, mockPrinter: false,
-                        brightness: 1, contrast: 1,
-                      }))}
-                      className="px-3 py-2 rounded-lg bg-brand-blue text-white text-xs font-bold"
-                    >
-                      Gunakan Preset PT210 (384 dots)
-                    </button>
-                    <p className="text-xs text-brand-muted">Klik Simpan Pengaturan setelah memilih preset.</p>
+                  <div className="p-3 bg-blue-50 rounded-xl border border-blue-200 space-y-3">
+                    <div className="space-y-2">
+                      <p className="font-bold text-sm text-brand-dark">iWare XS-80BT Auto Cutter</p>
+                      <p className="text-xs text-brand-muted">
+                        Pilih XS-80BT sebagai printer aktif di Cleanter. Preset ini mengaktifkan perintah potong dan mencerahkan foto sebelum Cleanter mengubahnya menjadi titik thermal.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setFormData((prev) => ({
+                          ...prev, paperWidth: 80, rasterDotWidth: 576, marginHorizontal: 16,
+                          cutPaper: true, feedLines: 3, mockPrinter: false,
+                          printOriginalPhoto: false,
+                          printCalibration: { brightness: 1.25, contrast: 0.9, gamma: 1.15, method: 'grayscale', threshold: 128 },
+                        }))}
+                        className="px-3 py-2 rounded-lg bg-brand-blue text-white text-xs font-bold"
+                      >
+                        Gunakan Preset XS-80BT
+                      </button>
+                      <p className="text-xs text-brand-muted">Klik Simpan Pengaturan, lalu cetak satu sampel foto. Jika cutter tetap tidak bergerak, periksa dukungan perintah potong di Cleanter untuk model ini.</p>
+                    </div>
+                    <div className="border-t border-blue-200 pt-3 space-y-2">
+                      <p className="font-bold text-sm text-brand-dark">GOOJPRT PT210 — Uji dari HP</p>
+                      <p className="text-xs text-brand-muted">
+                        Kertas 58 mm, area cetak 48 mm (384 dots), tanpa pemotong otomatis.
+                        Pilih PT210 sebagai printer default di Cleanter pada HP yang sama.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setFormData((prev) => ({
+                          ...prev, paperWidth: 58, rasterDotWidth: 384, marginHorizontal: 8,
+                          showHeader: false, headerHeight: 0, showFooter: false, footerHeight: 0,
+                          cutPaper: false, feedLines: 3, mockPrinter: false,
+                          brightness: 1, contrast: 1,
+                        }))}
+                        className="px-3 py-2 rounded-lg bg-brand-blue text-white text-xs font-bold"
+                      >
+                        Gunakan Preset PT210 (384 dots)
+                      </button>
+                      <p className="text-xs text-brand-muted">Klik Simpan Pengaturan setelah memilih preset.</p>
+                    </div>
                   </div>
                 )}
 

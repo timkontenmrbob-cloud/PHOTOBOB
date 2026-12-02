@@ -35,10 +35,10 @@ Dilengkapi antarmuka pengunjung yang bersih, modern, ramah lansia, dan sepenuhny
   - Layout vertikal: Header ➔ Foto 1:1 + Bingkai ➔ Footer (tanggal & kode sesi) ➔ Bottom feed.
   - Optimasi kecerahan & kontras khusus kertas thermal hitam-putih.
   - Pratinjau simulasi dithering thermal Floyd–Steinberg di layar.
-- **100% Offline PWA & Layar Terus Aktif (WakeLock)**:
+- **100% Offline PWA & Auto Sleep (WakeLock)**:
   - Seluruh aset dan script dicache oleh Service Worker Workbox (ukuran total hanya ~340 KB).
   - Berfungsi tanpa koneksi internet/Wi-Fi setelah instalasi PWA pertama kali.
-  - Menggunakan Screen Wake Lock API agar layar tidak mati/tidur saat mode kios aktif.
+  - Kamera baru aktif setelah pengunjung memilih bingkai. Pada landing yang diam 1 menit, Wake Lock dilepas agar HP dapat tidur mengikuti pengaturan layar sistem. Ketukan membangunkan tampilan aplikasi saat layar masih menyala.
 - **Panel Admin Terproteksi (Kiosk Security)**:
   - Akses tersembunyi: Tekan dan tahan judul "PHOTOBOX" selama 5 detik, lalu masukkan PIN (Default: `1234`).
   - Pemilihan mode printer, manajemen bingkai, kalibrasi ukuran titik (576 dots), test print, status koneksi printer, dan pengaturan branding.

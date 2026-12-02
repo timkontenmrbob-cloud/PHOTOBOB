@@ -1633,8 +1633,8 @@ export const AdminSettingsScreen: React.FC<{ onClose: () => void }> = ({ onClose
                     className="w-5 h-5 accent-brand-blue rounded"
                   />
                   <div>
-                    <p className="font-semibold text-xs">Kunci Layar Selalu Menyala (WakeLock API)</p>
-                    <p className="text-[11px] text-brand-muted">Mencegah layar laptop/ponsel redup saat kiosk aktif.</p>
+                    <p className="font-semibold text-xs">Layar Tetap Menyala Saat Digunakan (WakeLock API)</p>
+                    <p className="text-[11px] text-brand-muted">Layar boleh tidur setelah landing diam 1 menit untuk hemat baterai.</p>
                   </div>
                 </label>
 

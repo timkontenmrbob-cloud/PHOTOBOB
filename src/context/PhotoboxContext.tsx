@@ -60,6 +60,8 @@ interface PhotoboxContextType {
   session: VisitorSession;
   isAdminOpen: boolean;
   isComposing: boolean;
+  isSleeping: boolean;
+  wakeFromSleep: () => void;
 
   // Visitor Flow actions
   startVisitorSession: () => void;
@@ -89,6 +91,7 @@ export const PhotoboxProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [frames, setFrames] = useState<FrameItem[]>(DEFAULT_FRAMES);
   const [isAdminOpen, setIsAdminOpen] = useState(false);
   const [isComposing, setIsComposing] = useState(false);
+  const [isSleeping, setIsSleeping] = useState(false);
 
   const [session, setSession] = useState<VisitorSession>(() => ({
     sessionId: generateSessionId(),
@@ -111,10 +114,39 @@ export const PhotoboxProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const shareAttemptRef = useRef<string | null>(null);
 
-  // Initialize WakeLock
+  // Keep the display awake during a session, then let the phone sleep on an idle landing.
   useEffect(() => {
-    wakeLockService.setEnabled(settings.enableWakeLock);
-  }, [settings.enableWakeLock]);
+    wakeLockService.setEnabled(settings.enableWakeLock && !isSleeping);
+  }, [settings.enableWakeLock, isSleeping]);
+
+  const wakeFromSleep = useCallback(() => setIsSleeping(false), []);
+
+  useEffect(() => {
+    if (screen !== 'welcome' || isAdminOpen || isSleeping) return;
+
+    let timer = window.setTimeout(() => setIsSleeping(true), 60_000);
+    const restart = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setIsSleeping(true), 60_000);
+    };
+    window.addEventListener('pointerdown', restart);
+    window.addEventListener('keydown', restart);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('pointerdown', restart);
+      window.removeEventListener('keydown', restart);
+    };
+  }, [screen, isAdminOpen, isSleeping]);
+
+  useEffect(() => {
+    if (screen !== 'welcome' || isAdminOpen) setIsSleeping(false);
+  }, [screen, isAdminOpen]);
+
+  useEffect(() => {
+    if (!isSleeping) return;
+    window.addEventListener('keydown', wakeFromSleep, { once: true });
+    return () => window.removeEventListener('keydown', wakeFromSleep);
+  }, [isSleeping, wakeFromSleep]);
 
   // Load custom frames from IndexedDB
   const refreshFramesFromDb = useCallback(async () => {
@@ -507,6 +539,8 @@ export const PhotoboxProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         session,
         isAdminOpen,
         isComposing,
+        isSleeping,
+        wakeFromSleep,
         startVisitorSession,
         selectFrame,
         proceedToCamera,

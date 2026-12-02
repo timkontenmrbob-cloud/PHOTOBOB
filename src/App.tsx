@@ -11,7 +11,7 @@ import { AdminPinModal } from './components/AdminPinModal';
 import { AdminSettingsScreen } from './screens/AdminSettingsScreen';
 
 const PhotoboxMain: React.FC = () => {
-  const { screen, isAdminOpen, closeAdmin } = usePhotobox();
+  const { screen, isAdminOpen, closeAdmin, isSleeping, wakeFromSleep } = usePhotobox();
   const [isPinModalOpen, setIsPinModalOpen] = useState(false);
   const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(false);
 
@@ -46,6 +46,19 @@ const PhotoboxMain: React.FC = () => {
         {screen === 'preview' && <PhotoPreviewScreen />}
         {(screen === 'printing' || screen === 'print-confirm' || screen === 'print-error') && <PrintingScreen />}
         {screen === 'success' && <SuccessScreen />}
+
+        {isSleeping && (
+          <button
+            type="button"
+            onPointerDown={wakeFromSleep}
+            onClick={wakeFromSleep}
+            className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-black text-white text-center"
+            aria-label="Bangunkan photobox"
+          >
+            <span className="text-xl font-semibold">Photobox siap digunakan</span>
+            <span className="mt-2 text-sm text-gray-300">Ketuk layar untuk mulai</span>
+          </button>
+        )}
 
         {/* Admin PIN Gate */}
         <AdminPinModal

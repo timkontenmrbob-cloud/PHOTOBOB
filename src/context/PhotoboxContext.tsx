@@ -78,7 +78,6 @@ interface PhotoboxContextType {
   backToFrameSelection: () => void;
   handlePhotoCaptured: (photoBlob: Blob) => Promise<boolean>;
   removeTwoPhoto: (index: 0 | 1) => void;
-  finishTwoPhotos: () => Promise<void>;
   retakePhoto: () => void;
   printPhoto: () => Promise<void>;
   confirmDesktopPrintSuccess: () => void;
@@ -321,7 +320,7 @@ export const PhotoboxProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setScreen('frame-selection');
   }, []);
 
-  // Compose only after the visitor approves both photos.
+  // Compose the selected capture(s) for the final print preview.
   const composeCapturedPhoto = useCallback(
     async (photoBlob: Blob) => {
       setIsComposing(true);
@@ -414,9 +413,12 @@ export const PhotoboxProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     if (session.photoCount === 2) {
       if (!session.firstPhotoBlob) {
         setSession(prev => ({ ...prev, firstPhotoBlob: photoBlob, firstPhotoUrl: URL.createObjectURL(photoBlob) }));
-        return Boolean(session.secondPhotoBlob);
+        if (!session.secondPhotoBlob) return false;
+        await composeCapturedPhoto(await combineTwoPhotos(photoBlob, session.secondPhotoBlob));
+        return true;
       }
       setSession(prev => ({ ...prev, secondPhotoBlob: photoBlob, secondPhotoUrl: URL.createObjectURL(photoBlob) }));
+      await composeCapturedPhoto(await combineTwoPhotos(session.firstPhotoBlob, photoBlob));
       return true;
     }
     await composeCapturedPhoto(photoBlob);
@@ -427,17 +429,15 @@ export const PhotoboxProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setSession(prev => {
       const url = index === 0 ? prev.firstPhotoUrl : prev.secondPhotoUrl;
       if (url) URL.revokeObjectURL(url);
+      if (prev.capturedPhotoUrl) URL.revokeObjectURL(prev.capturedPhotoUrl);
+      if (prev.composedPreviewUrl?.startsWith('blob:')) URL.revokeObjectURL(prev.composedPreviewUrl);
+      const cleared = { ...prev, capturedPhotoBlob: null, capturedPhotoUrl: null, composedPrintBlob: null, composedPrintBase64: null, composedPreviewUrl: null, shareId: undefined, shareError: undefined };
       return index === 0
-        ? { ...prev, firstPhotoBlob: null, firstPhotoUrl: null }
-        : { ...prev, secondPhotoBlob: null, secondPhotoUrl: null };
+        ? { ...cleared, firstPhotoBlob: null, firstPhotoUrl: null }
+        : { ...cleared, secondPhotoBlob: null, secondPhotoUrl: null };
     });
+    setScreen('camera');
   }, []);
-
-  const finishTwoPhotos = useCallback(async () => {
-    if (!session.firstPhotoBlob || !session.secondPhotoBlob) return;
-    const combined = await combineTwoPhotos(session.firstPhotoBlob, session.secondPhotoBlob);
-    await composeCapturedPhoto(combined);
-  }, [session.firstPhotoBlob, session.secondPhotoBlob, composeCapturedPhoto]);
 
   // 5. Retake Photo
   const retakePhoto = useCallback(() => {
@@ -636,7 +636,6 @@ export const PhotoboxProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         backToFrameSelection,
         handlePhotoCaptured,
         removeTwoPhoto,
-        finishTwoPhotos,
         retakePhoto,
         printPhoto,
         confirmDesktopPrintSuccess,

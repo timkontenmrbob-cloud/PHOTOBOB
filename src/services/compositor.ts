@@ -113,7 +113,7 @@ export async function composePhotoboxLayout(options: ComposeOptions): Promise<Co
 
   // Digital files keep the exact design coordinates; print margins apply only to paper.
   const area = getFramePhotoArea(options.frameId);
-  const marginX = fullResolution ? 0 : Math.min(Math.floor(printWidth / 4), Math.max(0, (settings.marginHorizontal ?? 16) * layoutScale));
+  const marginX = fullResolution || isTwoPhoto ? 0 : Math.min(Math.floor(printWidth / 4), Math.max(0, (settings.marginHorizontal ?? 16) * layoutScale));
   const frameWidth = printWidth - marginX * 2;
   const frameHeight = Math.round(frameWidth * (isTwoPhoto ? TWO_PHOTO_LAYOUT.height / TWO_PHOTO_LAYOUT.width : 4 / 3));
   const layoutHeight = Math.round(printWidth * (isTwoPhoto ? TWO_PHOTO_LAYOUT.height / TWO_PHOTO_LAYOUT.width : 4 / 3));

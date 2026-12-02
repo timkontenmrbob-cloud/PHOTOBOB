@@ -1,6 +1,6 @@
 import { AdminSettings } from '../types';
 import { getFramePhotoArea } from './frameLayout';
-import { applyPrintCalibration } from './printCalibration';
+import { applyPrintCalibration, liftPhotoShadows } from './printCalibration';
 
 export interface ComposeOptions {
   photoBlob: Blob;
@@ -173,6 +173,17 @@ export async function composePhotoboxLayout(options: ComposeOptions): Promise<Co
   const pX = Math.round((pW - pMin) / 2);
   const pY = Math.round((pH - pMin) / 2);
   ctx.drawImage(photoImg, pX, pY, pMin, pMin, photoX, photoY, photoSize, photoSize);
+
+  // Lift backlit faces in the photo only; keep frame text and artwork crisp.
+  const shadowLift = settings.printCalibration?.shadowLift || 0;
+  if (!options.digital && settings.printOriginalPhoto === false && shadowLift > 0) {
+    const x = Math.round(photoX);
+    const y = Math.round(photoY);
+    const size = Math.round(photoSize);
+    const photoPixels = ctx.getImageData(x, y, size, size);
+    liftPhotoShadows(photoPixels.data, shadowLift);
+    ctx.putImageData(photoPixels, x, y);
+  }
 
   // 4. Fit the frame without stretching. Existing square frames still align with the photo.
   if (frameImg) {

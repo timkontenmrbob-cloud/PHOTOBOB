@@ -23,6 +23,7 @@ export interface PrintCalibration {
   brightness: number;
   contrast: number;
   gamma: number;
+  shadowLift?: number; // 0–1, lifts dark photo areas before frame artwork is applied
   method: 'original' | 'color' | 'grayscale' | 'diffusion' | 'threshold';
   threshold: number;
 }

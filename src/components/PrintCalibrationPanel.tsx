@@ -233,6 +233,10 @@ export const PrintCalibrationPanel: React.FC<Props> = ({ settings, onChange, onS
           {label} <span className="float-right tabular-nums text-brand-blue">{cal[field].toFixed(2)}</span>
           <input type="range" min={min} max={max} step={step} value={cal[field]} onChange={event => updateCal({ [field]: Number(event.target.value) })} className="w-full mt-2 accent-brand-blue" />
         </label>)}
+        {settings.printerMode === 'android-bluetooth' && <label className="block text-sm font-semibold">
+          Detail Bayangan Foto <span className="float-right tabular-nums text-brand-blue">{(cal.shadowLift || 0).toFixed(1)}</span>
+          <input type="range" min="0" max="1" step="0.1" value={cal.shadowLift || 0} onChange={event => updateCal({ shadowLift: Number(event.target.value) })} className="w-full mt-2 accent-brand-blue" />
+        </label>}
         <p className="text-xs text-brand-muted">Kurangi kontras untuk bayangan lebih lembut. Naikkan gamma untuk membuka detail area gelap.</p>
         <label className="block text-sm font-semibold">Olahan Foto
           <select className={`${inputClass} mt-1`} value={raw && cal.method === 'grayscale' ? 'diffusion' : cal.method} onChange={event => updateCal({ method: event.target.value as PrintCalibration['method'] })}>

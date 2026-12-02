@@ -4,6 +4,23 @@ export const NEUTRAL_CALIBRATION: PrintCalibration = {
   brightness: 1, contrast: 1, gamma: 1, method: 'grayscale', threshold: 128,
 };
 
+/** Reveal dark subjects without changing bright areas or the frame artwork. */
+export function liftPhotoShadows(pixels: Uint8ClampedArray, strength: number): void {
+  const amount = Math.min(1, Math.max(0, Number(strength) || 0));
+  if (!amount) return;
+  const pivot = 160;
+  const exponent = 1 - 0.55 * amount;
+  for (let i = 0; i < pixels.length; i += 4) {
+    const luminance = pixels[i] * 0.2126 + pixels[i + 1] * 0.7152 + pixels[i + 2] * 0.0722;
+    if (luminance <= 0 || luminance >= pivot) continue;
+    const lifted = pivot * Math.pow(luminance / pivot, exponent);
+    const delta = lifted - luminance;
+    for (let channel = 0; channel < 3; channel++) {
+      pixels[i + channel] = Math.min(255, pixels[i + channel] + delta);
+    }
+  }
+}
+
 export function calibratePixels(source: Uint8ClampedArray, width: number, height: number, options: PrintCalibration): Uint8ClampedArray {
   if (options.method === 'original') return source.slice();
   const tone = new Float32Array(width * height);

@@ -5,8 +5,9 @@ const XS80BT_PRESET_KEY = 'photobox_xs80bt_preset_v4';
 const PREVIOUS_XS80BT_PRESET_KEY = 'photobox_xs80bt_preset_v3';
 const SECOND_XS80BT_PRESET_KEY = 'photobox_xs80bt_preset_v2';
 const FIRST_XS80BT_PRESET_KEY = 'photobox_xs80bt_preset_v1';
+const XS80BT_SHADOW_KEY = 'photobox_xs80bt_shadow_v1';
 const XS80BT_CALIBRATION = {
-  brightness: 1.15, contrast: 0.8, gamma: 1.1, method: 'grayscale' as const, threshold: 128,
+  brightness: 1.15, contrast: 0.8, gamma: 1.1, shadowLift: 1, method: 'grayscale' as const, threshold: 128,
 };
 
 function isMobilePlatform(): boolean {
@@ -117,6 +118,23 @@ function migrateXS80BTPreset(settings: AdminSettings): AdminSettings {
   return updated;
 }
 
+function migrateXS80BTShadows(settings: AdminSettings): AdminSettings {
+  if (!mobileDefault || settings.printerMode !== 'android-bluetooth' || settings.paperWidth !== 80 || localStorage.getItem(XS80BT_SHADOW_KEY)) {
+    return settings;
+  }
+  const calibration = settings.printCalibration;
+  const usesPreviousDefault = localStorage.getItem(XS80BT_PRESET_KEY) === '1' &&
+    settings.printOriginalPhoto === false && calibration?.brightness === 1.15 &&
+    calibration.contrast === 0.8 && calibration.gamma === 1.1 && calibration.method === 'grayscale' &&
+    !calibration.shadowLift;
+  const updated = usesPreviousDefault
+    ? { ...settings, printCalibration: { ...calibration, shadowLift: 1 } }
+    : settings;
+  if (usesPreviousDefault) saveSettings(updated);
+  localStorage.setItem(XS80BT_SHADOW_KEY, '1');
+  return updated;
+}
+
 export function loadSettings(): AdminSettings {
   try {
     // 1. Check v5
@@ -144,7 +162,7 @@ export function loadSettings(): AdminSettings {
             printerMode: migratedMode,
             qzPort: 8181,
           };
-          const calibrated = migrateXS80BTPreset(migratePhotoCalibration(migrated));
+          const calibrated = migrateXS80BTShadows(migrateXS80BTPreset(migratePhotoCalibration(migrated)));
           saveSettings(calibrated);
           console.log('[Storage] Pengaturan dimigrasikan ke v5 dengan mode aktif:', migrated.printerMode);
           return calibrated;
@@ -152,7 +170,7 @@ export function loadSettings(): AdminSettings {
           // ignore parse error
         }
       }
-      return migrateXS80BTPreset(DEFAULT_SETTINGS);
+      return migrateXS80BTShadows(migrateXS80BTPreset(DEFAULT_SETTINGS));
     }
 
     const parsed = JSON.parse(raw);
@@ -162,7 +180,7 @@ export function loadSettings(): AdminSettings {
     const showHeader = parsed.showHeader !== undefined ? parsed.showHeader : false;
     const showFooter = parsed.showFooter !== undefined ? parsed.showFooter : false;
 
-    return migrateXS80BTPreset(migratePhotoCalibration({
+    return migrateXS80BTShadows(migrateXS80BTPreset(migratePhotoCalibration({
       ...DEFAULT_SETTINGS,
       ...parsed,
       showHeader,
@@ -173,7 +191,7 @@ export function loadSettings(): AdminSettings {
       printerMode: resolvedMode,
       // Ensure correct port 8181 for secure QZ Tray
       qzPort: parsed.qzPort === 8182 ? 8181 : (parsed.qzPort || 8181),
-    }));
+    })));
   } catch (error) {
     console.warn('Failed to parse settings from localStorage, using defaults', error);
     return DEFAULT_SETTINGS;

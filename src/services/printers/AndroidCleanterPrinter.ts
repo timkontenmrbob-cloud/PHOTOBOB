@@ -8,6 +8,7 @@ import {
   PrintJobParams,
   PrintResult,
 } from '../../types';
+import { useAppThermalRaster } from '../printCalibration';
 
 export class AndroidCleanterPrinter implements PrinterAdapter {
   readonly id = 'android-bluetooth';
@@ -91,7 +92,7 @@ export class AndroidCleanterPrinter implements PrinterAdapter {
           type: 'image',
           base64: base64Image,
           align: 'center',
-          dither: true, // Convert natural grayscale to the thermal printhead format only when printing.
+          dither: !useAppThermalRaster(settings), // Pre-dithered XS-80BT images must not be dithered again.
         },
         {
           type: 'feed',

@@ -1,6 +1,6 @@
 import { AdminSettings } from '../types';
 import { getFramePhotoArea } from './frameLayout';
-import { applyPrintCalibration, liftPhotoShadows } from './printCalibration';
+import { applyPrintCalibration, liftPhotoShadows, smoothPhotoPixels } from './printCalibration';
 
 export interface ComposeOptions {
   photoBlob: Blob;
@@ -181,6 +181,7 @@ export async function composePhotoboxLayout(options: ComposeOptions): Promise<Co
     const y = Math.round(photoY);
     const size = Math.round(photoSize);
     const photoPixels = ctx.getImageData(x, y, size, size);
+    smoothPhotoPixels(photoPixels.data, size, size);
     liftPhotoShadows(photoPixels.data, shadowLift);
     ctx.putImageData(photoPixels, x, y);
   }

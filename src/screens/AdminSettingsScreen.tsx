@@ -1171,7 +1171,7 @@ export const AdminSettingsScreen: React.FC<{ onClose: () => void }> = ({ onClose
                     <div className="space-y-2">
                       <p className="font-bold text-sm text-brand-dark">iWare XS-80BT Auto Cutter</p>
                       <p className="text-xs text-brand-muted">
-                        Default otomatis untuk Android 80 mm: warna foto dipertahankan sampai Cleanter, kontras hanya diturunkan sedikit, potong otomatis aktif, dan margin aplikasi minimum. Pilih XS-80BT sebagai printer aktif di Cleanter.
+                        Default otomatis untuk Android 80 mm: foto diolah menjadi grayscale dengan tingkat hitam seimbang sebelum Cleanter mencetak titik thermal. Potong otomatis aktif dan margin aplikasi minimum. Pilih XS-80BT sebagai printer aktif di Cleanter.
                       </p>
                       <p className="text-xs text-brand-muted">Pengaturan lama 80 mm diperbarui otomatis sekali saat aplikasi dibuka ulang. Cetak satu sampel foto untuk mengecek hasil fisik.</p>
                     </div>

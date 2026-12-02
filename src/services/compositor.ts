@@ -1,6 +1,6 @@
 import { AdminSettings } from '../types';
 import { getFramePhotoArea } from './frameLayout';
-import { applyPrintCalibration, liftPhotoShadows, smoothPhotoPixels } from './printCalibration';
+import { applyPrintCalibration, calibratePixels, liftPhotoShadows, NEUTRAL_CALIBRATION, smoothPhotoPixels } from './printCalibration';
 
 export interface ComposeOptions {
   photoBlob: Blob;
@@ -258,7 +258,25 @@ export async function composePhotoboxLayout(options: ComposeOptions): Promise<Co
   }
   const printCanvas = applyPrintCalibration(printSource, settings);
   const thermalPreviewUrl = printCanvas.toDataURL('image/png');
-  const cleanterBase64 = thermalPreviewUrl.replace(/^data:image\/png;base64,/, '');
+  let cleanterBase64 = thermalPreviewUrl.replace(/^data:image\/png;base64,/, '');
+  if (settings.printerMode === 'android-bluetooth') {
+    // Dither the complete image once, before Cleanter splits it into printer data.
+    const printCtx = printCanvas.getContext('2d', { willReadFrequently: true });
+    if (!printCtx) throw new Error('Gagal menyiapkan raster cetak.');
+    const pixels = printCtx.getImageData(0, 0, printCanvas.width, printCanvas.height);
+    const raster = calibratePixels(pixels.data, printCanvas.width, printCanvas.height, {
+      ...NEUTRAL_CALIBRATION,
+      method: 'diffusion',
+    });
+    const rasterCanvas = document.createElement('canvas');
+    rasterCanvas.width = printCanvas.width;
+    rasterCanvas.height = printCanvas.height;
+    const rasterCtx = rasterCanvas.getContext('2d');
+    if (!rasterCtx) throw new Error('Gagal membuat raster cetak.');
+    pixels.data.set(raster);
+    rasterCtx.putImageData(pixels, 0, 0);
+    cleanterBase64 = rasterCanvas.toDataURL('image/png').replace(/^data:image\/png;base64,/, '');
+  }
 
   return {
     previewUrl,

@@ -91,7 +91,7 @@ export class AndroidCleanterPrinter implements PrinterAdapter {
           type: 'image',
           base64: base64Image,
           align: 'center',
-          dither: true, // Let Cleanter perform the thermal conversion once.
+          dither: false, // The compositor already dithered the complete raster.
         },
         {
           type: 'feed',

@@ -8,8 +8,8 @@ export const NEUTRAL_CALIBRATION: PrintCalibration = {
 export function liftPhotoShadows(pixels: Uint8ClampedArray, strength: number): void {
   const amount = Math.min(1, Math.max(0, Number(strength) || 0));
   if (!amount) return;
-  const pivot = 160;
-  const exponent = 1 - 0.55 * amount;
+  const pivot = 180;
+  const exponent = 1 - 0.58 * amount;
   for (let i = 0; i < pixels.length; i += 4) {
     const luminance = pixels[i] * 0.2126 + pixels[i + 1] * 0.7152 + pixels[i + 2] * 0.0722;
     if (luminance <= 0 || luminance >= pivot) continue;
@@ -82,9 +82,16 @@ export function applyPrintCalibration(source: HTMLCanvasElement, settings: Admin
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
   const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
-  pixels.data.set(calibratePixels(pixels.data, canvas.width, canvas.height, {
+  const calibrated = calibratePixels(pixels.data, canvas.width, canvas.height, {
     ...options, method: raw && options.method === 'grayscale' ? 'diffusion' : options.method,
-  }));
+  });
+  // Near-white gray becomes sparse thermal dots; keep the paper background clean.
+  if (settings.printerMode === 'android-bluetooth' && settings.paperWidth === 80 && options.method === 'grayscale' && (options.shadowLift || 0) > 0) {
+    for (let i = 0; i < calibrated.length; i += 4) {
+      if (calibrated[i] >= 240) calibrated[i] = calibrated[i + 1] = calibrated[i + 2] = 255;
+    }
+  }
+  pixels.data.set(calibrated);
   ctx.putImageData(pixels, 0, 0);
   return canvas;
 }

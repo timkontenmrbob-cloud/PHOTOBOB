@@ -7,7 +7,6 @@ import {
   requestCameraStream,
   stopCameraStream,
   captureSquarePhoto,
-  captureWidePhoto,
 } from '../services/camera';
 
 export const CameraScreen: React.FC = () => {
@@ -79,9 +78,7 @@ export const CameraScreen: React.FC = () => {
 
     try {
       setIsCapturing(true);
-      const photoBlob = twoPhoto
-        ? await captureWidePhoto(videoRef.current)
-        : await captureSquarePhoto(videoRef.current, 1080);
+      const photoBlob = await captureSquarePhoto(videoRef.current, 1080);
       const complete = await handlePhotoCaptured(photoBlob);
       if (complete) {
         stopCameraStream(streamRef.current);
@@ -115,14 +112,14 @@ export const CameraScreen: React.FC = () => {
         </div>
 
         {/* Portrait frame around the square selfie */}
-        <div className={`w-full ${twoPhoto ? 'aspect-[9/5]' : 'aspect-[3/4]'} max-w-[370px] rounded-2xl overflow-hidden relative bg-white shadow-inner border-2 border-brand-border flex items-center justify-center`}>
+        <div className={`w-full ${twoPhoto ? 'aspect-square' : 'aspect-[3/4]'} max-w-[370px] rounded-2xl overflow-hidden relative bg-white shadow-inner border-2 border-brand-border flex items-center justify-center`}>
           {/* Camera Video (mirrored for natural selfie view) */}
           <video
             ref={videoRef}
             playsInline
             muted
             autoPlay
-            className={`absolute ${twoPhoto ? 'aspect-[9/5] inset-0 w-full' : 'aspect-square'} object-cover -scale-x-100`}
+            className={`absolute aspect-square ${twoPhoto ? 'inset-0 w-full' : ''} object-cover -scale-x-100`}
             style={twoPhoto
               ? undefined
               : { left: `${singlePhotoArea.x / 1080 * 100}%`, top: `${singlePhotoArea.y / 1440 * 100}%`, width: `${singlePhotoArea.size / 1080 * 100}%` }}

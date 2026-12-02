@@ -28,7 +28,7 @@ Dilengkapi antarmuka pengunjung yang bersih, modern, ramah lansia, dan sepenuhny
   - Ramah bagi pengguna lansia maupun pengunjung awam tanpa bantuan teknis.
 - **Tiga Pilihan Bingkai (Dapat Diganti Admin)**:
   - *Polaroid*, *Music Player*, dan *Instagram*.
-  - Mode dua foto memotong dua jepretan ke rasio 9:5, menampilkan hasil lengkap setelah jepretan kedua, dan memungkinkan pengambilan ulang salah satu foto. Template kustom: PNG transparan 1080 × 1440 px; foto bersambung di (0, 0) dan (0, 600), masing-masing 1080 × 600; hanya footer Y 1200–1440.
+  - Mode dua foto mempertahankan kedua jepretan utuh 1:1, lalu memperkecil masing-masing ke 600 × 600 agar panjang cetak tetap sama. Template kustom: PNG transparan 1080 × 1440 px; foto di (240, 0) dan (240, 600); footer Y 1200–1440.
   - Admin dapat mengunggah file PNG kustom 1080 × 1440 yang tersimpan di IndexedDB ponsel/laptop.
 - **Komposisi Struk Vertikal & Optimasi Thermal**:
   - Layout vertikal: Header ➔ Foto 1:1 + Bingkai ➔ Footer (tanggal & kode sesi) ➔ Bottom feed.

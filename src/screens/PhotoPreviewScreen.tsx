@@ -3,6 +3,7 @@ import React from 'react';
 import { Printer, RotateCcw, RefreshCw, X } from 'lucide-react';
 import { usePhotobox } from '../context/PhotoboxContext';
 import { Header } from '../components/Header';
+import { TWO_PHOTO_LAYOUT } from '../services/frameLayout';
 
 export const PhotoPreviewScreen: React.FC = () => {
   const {
@@ -50,11 +51,11 @@ export const PhotoPreviewScreen: React.FC = () => {
                       className={`w-full h-auto block mx-auto ${twoPhoto ? '' : 'max-h-[420px] object-contain'}`}
                     />
                   )}
-                  {twoPhoto && session.composedPreviewUrl && ([0, 1] as const).map(index => (
-                    <button key={index} type="button" onClick={() => removeTwoPhoto(index)}
+                  {twoPhoto && session.composedPreviewUrl && TWO_PHOTO_LAYOUT.areas.map((area, index) => (
+                    <button key={index} type="button" onClick={() => removeTwoPhoto(index as 0 | 1)}
                       aria-label={`Hapus foto ${index + 1} dan ambil ulang`}
-                      style={{ top: `${index === 0 ? 2 : 44}%` }}
-                      className="absolute right-2 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-black/75 text-white">
+                      style={{ top: `${(area.y + 12) / TWO_PHOTO_LAYOUT.height * 100}%`, right: `${(TWO_PHOTO_LAYOUT.width - area.x - area.width) / TWO_PHOTO_LAYOUT.width * 100}%` }}
+                      className="absolute z-10 flex h-10 w-10 items-center justify-center rounded-full bg-black/75 text-white">
                       <X className="h-6 w-6" />
                     </button>
                   ))}

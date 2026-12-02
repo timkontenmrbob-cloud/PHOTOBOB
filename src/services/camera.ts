@@ -152,11 +152,7 @@ export function captureSquarePhoto(video: HTMLVideoElement, outputDimension = 10
   return captureCroppedPhoto(video, outputDimension, outputDimension);
 }
 
-export function captureWidePhoto(video: HTMLVideoElement): Promise<Blob> {
-  return captureCroppedPhoto(video, TWO_PHOTO_LAYOUT.areas[0].width, TWO_PHOTO_LAYOUT.areas[0].height);
-}
-
-/** Place both wide captures flush together above the footer. */
+/** Scale both complete square captures into the shorter two-photo layout. */
 export async function combineTwoPhotos(first: Blob, second: Blob): Promise<Blob> {
   const images = await Promise.all([createImageBitmap(first), createImageBitmap(second)]);
   try {

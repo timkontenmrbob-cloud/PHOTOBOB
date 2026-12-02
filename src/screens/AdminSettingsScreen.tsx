@@ -980,7 +980,7 @@ export const AdminSettingsScreen: React.FC<{ onClose: () => void }> = ({ onClose
                 Buat area foto transparan <b>960 × 960 piksel</b>. Bingkai 1 dan 2: <b>X: 60, Y: 90</b>.
                 Khusus Bingkai 3: <b>X: 60, Y: 150</b>, margin kiri/kanan 60 piksel, area atas 150 piksel, dan bawah 330 piksel.
                 Foto tetap 1:1. Gunakan tulisan hitam yang cukup besar agar terbaca di printer thermal. Aset tersimpan permanen di IndexedDB dan dapat digunakan offline.
-                <br /><br />Bingkai <b>Dua Foto</b> memakai PNG transparan <b>1080 × 1440 piksel</b>. Dua foto dipotong ke rasio <b>9:5</b> dan disusun bersambung, masing-masing <b>1080 × 600 piksel</b>: atas <b>X: 0, Y: 0</b>, bawah <b>X: 0, Y: 600</b>. Sisakan kedua area itu transparan. Desain hanya di <b>footer Y: 1200–1440</b>; tanpa header atau kotak pemisah foto.
+                <br /><br />Bingkai <b>Dua Foto</b> memakai PNG transparan <b>1080 × 1440 piksel</b>. Kedua foto tetap utuh <b>1:1</b>, diperkecil menjadi <b>600 × 600 piksel</b>: atas <b>X: 240, Y: 0</b>, bawah <b>X: 240, Y: 600</b>. Sisakan kedua area itu transparan. Desain footer di <b>Y: 1200–1440</b>; tanpa header atau kotak pemisah foto. Sisi kiri dan kanan foto masing-masing 240 piksel.
               </p>
             </div>
 

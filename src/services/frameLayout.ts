@@ -7,6 +7,6 @@ export const TWO_PHOTO_FRAME_ID = 'frame-two-photo';
 export const TWO_PHOTO_LAYOUT = {
   width: 1080,
   height: 1440,
-  areas: [{ x: 0, y: 0, width: 1080, height: 600 }, { x: 0, y: 600, width: 1080, height: 600 }],
+  areas: [{ x: 240, y: 0, width: 600, height: 600 }, { x: 240, y: 600, width: 600, height: 600 }],
   footerY: 1200,
 } as const;

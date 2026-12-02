@@ -1,3 +1,5 @@
+import { TWO_PHOTO_LAYOUT } from './frameLayout';
+
 export interface CameraStreamResult {
   stream: MediaStream;
   track: MediaStreamTrack;
@@ -81,40 +83,6 @@ export function stopCameraStream(stream: MediaStream | null): void {
   });
 }
 
-/** Join two square captures into one square image for the existing frame layout. */
-export async function combineTwoPhotos(first: Blob, second: Blob): Promise<Blob> {
-  const images = await Promise.all([createImageBitmap(first), createImageBitmap(second)]);
-  try {
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = 1080;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('Gagal menyiapkan dua foto.');
-
-    images.forEach((image, index) => {
-      const ratio = image.width / image.height;
-      const sourceWidth = ratio > 2 ? image.height * 2 : image.width;
-      const sourceHeight = sourceWidth / 2;
-      ctx.drawImage(
-        image,
-        (image.width - sourceWidth) / 2,
-        (image.height - sourceHeight) / 2,
-        sourceWidth,
-        sourceHeight,
-        0,
-        index * 540,
-        1080,
-        540
-      );
-    });
-
-    return await new Promise<Blob>((resolve, reject) => {
-      canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Gagal menyimpan dua foto.')), 'image/jpeg', 0.95);
-    });
-  } finally {
-    images.forEach(image => image.close());
-  }
-}
-
 /**
  * Capture a 1:1 square image from the video element,
  * mirrored horizontally to match the selfie preview.
@@ -178,4 +146,26 @@ export function captureSquarePhoto(video: HTMLVideoElement, outputDimension = 10
       reject(err);
     }
   });
+}
+/** Preserve both complete square captures in the dedicated long frame. */
+export async function combineTwoPhotos(first: Blob, second: Blob): Promise<Blob> {
+  const images = await Promise.all([createImageBitmap(first), createImageBitmap(second)]);
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = TWO_PHOTO_LAYOUT.width;
+    canvas.height = TWO_PHOTO_LAYOUT.height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Gagal menyiapkan kanvas dua foto.');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    images.forEach((image, index) => {
+      const area = TWO_PHOTO_LAYOUT.areas[index];
+      ctx.drawImage(image, area.x, area.y, area.size, area.size);
+    });
+    return await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Gagal menyimpan dua foto.')), 'image/jpeg', 0.95);
+    });
+  } finally {
+    images.forEach(image => image.close());
+  }
 }

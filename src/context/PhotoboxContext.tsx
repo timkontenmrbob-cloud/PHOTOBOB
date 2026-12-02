@@ -20,10 +20,10 @@ import {
   getAllCustomFrames,
 } from '../services/db';
 import { composePhotoboxLayout } from '../services/compositor';
-import { getFramePhotoArea } from '../services/frameLayout';
+import { getFramePhotoArea, TWO_PHOTO_FRAME_ID } from '../services/frameLayout';
+import { combineTwoPhotos } from '../services/camera';
 import { printerService } from '../services/printer';
 import { wakeLockService } from '../services/wakelock';
-import { combineTwoPhotos } from '../services/camera';
 
 const DEFAULT_FRAMES: FrameItem[] = [
   {
@@ -44,6 +44,12 @@ const DEFAULT_FRAMES: FrameItem[] = [
     styleName: 'Instagram',
     defaultUrl: '/frames/frame-3.png',
   },
+  {
+    id: TWO_PHOTO_FRAME_ID,
+    name: 'Dua Foto',
+    styleName: 'Dua Foto',
+    defaultUrl: '/frames/two-photo-placeholder.svg',
+  },
 ];
 
 function generateSessionId(): string {
@@ -63,13 +69,11 @@ interface PhotoboxContextType {
   isComposing: boolean;
   isSleeping: boolean;
   wakeFromSleep: () => void;
-  photoCount: 1 | 2;
-  setPhotoCount: (count: 1 | 2) => void;
-  firstShotReady: boolean;
 
   // Visitor Flow actions
   startVisitorSession: () => void;
   selectFrame: (frameId: string) => void;
+  selectPhotoCount: (count: 1 | 2) => void;
   proceedToCamera: () => void;
   backToFrameSelection: () => void;
   handlePhotoCaptured: (photoBlob: Blob) => Promise<boolean>;
@@ -96,12 +100,13 @@ export const PhotoboxProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [isAdminOpen, setIsAdminOpen] = useState(false);
   const [isComposing, setIsComposing] = useState(false);
   const [isSleeping, setIsSleeping] = useState(false);
-  const [photoCount, setPhotoCount] = useState<1 | 2>(1);
-  const [firstPhotoBlob, setFirstPhotoBlob] = useState<Blob | null>(null);
 
   const [session, setSession] = useState<VisitorSession>(() => ({
     sessionId: generateSessionId(),
     selectedFrameId: 'frame-1',
+    photoCount: 1,
+    firstPhotoBlob: null,
+    firstPhotoUrl: null,
     capturedPhotoBlob: null,
     capturedPhotoUrl: null,
     composedPrintBlob: null,
@@ -185,14 +190,16 @@ export const PhotoboxProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   // Reset to Welcome Screen
   const resetToWelcome = useCallback(() => {
-    setFirstPhotoBlob(null);
-    setPhotoCount(1);
+    if (session.firstPhotoUrl) URL.revokeObjectURL(session.firstPhotoUrl);
     if (session.capturedPhotoUrl) URL.revokeObjectURL(session.capturedPhotoUrl);
     if (session.composedPreviewUrl) URL.revokeObjectURL(session.composedPreviewUrl);
 
     setSession({
       sessionId: generateSessionId(),
       selectedFrameId: 'frame-1',
+      photoCount: 1,
+      firstPhotoBlob: null,
+      firstPhotoUrl: null,
       shareId: undefined,
       shareError: undefined,
       capturedPhotoBlob: null,
@@ -208,7 +215,7 @@ export const PhotoboxProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     });
 
     setScreen('welcome');
-  }, [session.capturedPhotoUrl, session.composedPreviewUrl]);
+  }, [session.firstPhotoUrl, session.capturedPhotoUrl, session.composedPreviewUrl]);
 
   // Inactivity timeout handler
   const resetInactivityTimer = useCallback(() => {
@@ -249,8 +256,7 @@ export const PhotoboxProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   // 1. Start Visitor Session
   const startVisitorSession = useCallback(() => {
-    setFirstPhotoBlob(null);
-    setPhotoCount(1);
+    if (session.firstPhotoUrl) URL.revokeObjectURL(session.firstPhotoUrl);
     // Revoke previous URLs
     if (session.capturedPhotoUrl) URL.revokeObjectURL(session.capturedPhotoUrl);
     if (session.composedPreviewUrl) URL.revokeObjectURL(session.composedPreviewUrl);
@@ -258,6 +264,9 @@ export const PhotoboxProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setSession({
       sessionId: generateSessionId(),
       selectedFrameId: 'frame-1',
+      photoCount: 1,
+      firstPhotoBlob: null,
+      firstPhotoUrl: null,
       shareId: undefined,
       shareError: undefined,
       capturedPhotoBlob: null,
@@ -273,11 +282,18 @@ export const PhotoboxProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     });
 
     setScreen('frame-selection');
-  }, [session.capturedPhotoUrl, session.composedPreviewUrl]);
+  }, [session.firstPhotoUrl, session.capturedPhotoUrl, session.composedPreviewUrl]);
 
   // 2. Select Frame
   const selectFrame = useCallback((frameId: string) => {
     setSession((prev) => ({ ...prev, selectedFrameId: frameId }));
+  }, []);
+
+  const selectPhotoCount = useCallback((count: 1 | 2) => {
+    setSession(prev => {
+      if (prev.firstPhotoUrl) URL.revokeObjectURL(prev.firstPhotoUrl);
+      return { ...prev, photoCount: count, selectedFrameId: count === 2 ? TWO_PHOTO_FRAME_ID : 'frame-1', firstPhotoBlob: null, firstPhotoUrl: null };
+    });
   }, []);
 
   // 3. Proceed to Camera
@@ -286,23 +302,31 @@ export const PhotoboxProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, []);
 
   const backToFrameSelection = useCallback(() => {
-    setFirstPhotoBlob(null);
+    setSession(prev => {
+      if (prev.firstPhotoUrl) URL.revokeObjectURL(prev.firstPhotoUrl);
+      return { ...prev, firstPhotoBlob: null, firstPhotoUrl: null };
+    });
     setScreen('frame-selection');
   }, []);
 
   // 4. Handle Photo Captured
   const handlePhotoCaptured = useCallback(
     async (photoBlob: Blob) => {
-      if (photoCount === 2) {
-        if (!firstPhotoBlob) {
-          setFirstPhotoBlob(photoBlob);
-          return false;
-        }
-        photoBlob = await combineTwoPhotos(firstPhotoBlob, photoBlob);
-        setFirstPhotoBlob(null);
+      if (session.photoCount === 2 && !session.firstPhotoBlob) {
+        setSession(prev => ({ ...prev, firstPhotoBlob: photoBlob, firstPhotoUrl: URL.createObjectURL(photoBlob) }));
+        return false;
       }
       setIsComposing(true);
-      const photoUrl = URL.createObjectURL(photoBlob);
+      let finalBlob = photoBlob;
+      try {
+        if (session.photoCount === 2 && session.firstPhotoBlob) {
+          finalBlob = await combineTwoPhotos(session.firstPhotoBlob, photoBlob);
+        }
+      } catch (error) {
+        setIsComposing(false);
+        throw error;
+      }
+      const photoUrl = URL.createObjectURL(finalBlob);
       const activeFrame =
         frames.find((f) => f.id === session.selectedFrameId) || frames[0];
       const frameUrl = activeFrame.customDataUrl || activeFrame.defaultUrl;
@@ -310,7 +334,7 @@ export const PhotoboxProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       setSession((prev) => ({
         ...prev,
         createdAt: Date.now(),
-        capturedPhotoBlob: photoBlob,
+        capturedPhotoBlob: finalBlob,
         capturedPhotoUrl: photoUrl,
         hasPrinted: false,
         printStatus: 'idle',
@@ -324,7 +348,7 @@ export const PhotoboxProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       try {
         const freshSettings = loadSettings();
         const result = await composePhotoboxLayout({
-          photoBlob,
+          photoBlob: finalBlob,
           frameUrl,
           frameId: activeFrame.id,
           settings: freshSettings,
@@ -342,7 +366,7 @@ export const PhotoboxProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         // Robust Fallback: render square photo directly to canvas so print button is NEVER disabled
         try {
           const fallbackImg = new Image();
-          const fallbackUrl = URL.createObjectURL(photoBlob);
+          const fallbackUrl = URL.createObjectURL(finalBlob);
           await new Promise((res, rej) => {
             fallbackImg.onload = res;
             fallbackImg.onerror = rej;
@@ -353,17 +377,21 @@ export const PhotoboxProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           const canvas = document.createElement('canvas');
           const fallbackSettings = loadSettings();
           canvas.width = fallbackSettings.printerMode === 'android-bluetooth' && fallbackSettings.paperWidth === 58 ? 384 : 576;
-          canvas.height = Math.round(canvas.width * 4 / 3);
+          canvas.height = Math.round(canvas.width * (session.photoCount === 2 ? 16 / 9 : 4 / 3));
           const ctx = canvas.getContext('2d');
           if (ctx) {
             ctx.fillStyle = '#FFFFFF';
             ctx.fillRect(0, 0, canvas.width, canvas.height);
-            const size = Math.min(fallbackImg.naturalWidth, fallbackImg.naturalHeight);
-            const area = getFramePhotoArea(activeFrame.id);
-            ctx.drawImage(fallbackImg,
-              (fallbackImg.naturalWidth - size) / 2, (fallbackImg.naturalHeight - size) / 2, size, size,
-              canvas.width * area.x / 1080, canvas.height * area.y / 1440,
-              canvas.width * area.size / 1080, canvas.width * area.size / 1080);
+            if (session.photoCount === 2) {
+              ctx.drawImage(fallbackImg, 0, 0, canvas.width, canvas.height);
+            } else {
+              const size = Math.min(fallbackImg.naturalWidth, fallbackImg.naturalHeight);
+              const area = getFramePhotoArea(activeFrame.id);
+              ctx.drawImage(fallbackImg,
+                (fallbackImg.naturalWidth - size) / 2, (fallbackImg.naturalHeight - size) / 2, size, size,
+                canvas.width * area.x / 1080, canvas.height * area.y / 1440,
+                canvas.width * area.size / 1080, canvas.width * area.size / 1080);
+            }
           }
           const dataUrl = canvas.toDataURL('image/png');
           const base64 = dataUrl.replace(/^data:image\/png;base64,/, '');
@@ -381,12 +409,12 @@ export const PhotoboxProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       }
       return true;
     },
-    [frames, session.selectedFrameId, session.sessionId, photoCount, firstPhotoBlob]
+    [frames, session.selectedFrameId, session.sessionId, session.photoCount, session.firstPhotoBlob]
   );
 
   // 5. Retake Photo
   const retakePhoto = useCallback(() => {
-    setFirstPhotoBlob(null);
+    if (session.firstPhotoUrl) URL.revokeObjectURL(session.firstPhotoUrl);
     shareAttemptRef.current = null;
     if (session.capturedPhotoUrl) URL.revokeObjectURL(session.capturedPhotoUrl);
     setSession((prev) => ({
@@ -394,6 +422,8 @@ export const PhotoboxProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       sessionId: generateSessionId(),
       shareId: undefined,
       shareError: undefined,
+      firstPhotoBlob: null,
+      firstPhotoUrl: null,
       capturedPhotoBlob: null,
       capturedPhotoUrl: null,
       composedPrintBlob: null,
@@ -405,7 +435,7 @@ export const PhotoboxProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       printErrorFix: null,
     }));
     setScreen('camera');
-  }, [session.capturedPhotoUrl]);
+  }, [session.firstPhotoUrl, session.capturedPhotoUrl]);
 
   // 6. Print Photo
   const printPhoto = useCallback(async () => {
@@ -535,6 +565,13 @@ export const PhotoboxProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const uploadCustomFrame = useCallback(
     async (frameId: string, file: File) => {
+      if (frameId === TWO_PHOTO_FRAME_ID) {
+        if (file.type !== 'image/png') throw new Error('Bingkai dua foto harus berupa PNG.');
+        const bitmap = await createImageBitmap(file);
+        const valid = bitmap.width === 1080 && bitmap.height === 1920;
+        bitmap.close();
+        if (!valid) throw new Error('Ukuran bingkai dua foto harus 1080 × 1920 piksel.');
+      }
       await saveFrameAsset(frameId, file);
       await refreshFramesFromDb();
     },
@@ -562,11 +599,9 @@ export const PhotoboxProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         isComposing,
         isSleeping,
         wakeFromSleep,
-        photoCount,
-        setPhotoCount,
-        firstShotReady: firstPhotoBlob !== null,
         startVisitorSession,
         selectFrame,
+        selectPhotoCount,
         proceedToCamera,
         backToFrameSelection,
         handlePhotoCaptured,

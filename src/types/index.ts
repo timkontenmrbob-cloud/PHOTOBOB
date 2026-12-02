@@ -178,6 +178,9 @@ export interface VisitorSession {
   shareError?: string;
   sessionId: string;
   selectedFrameId: string;
+  photoCount: 1 | 2;
+  firstPhotoBlob: Blob | null;
+  firstPhotoUrl: string | null;
   capturedPhotoBlob: Blob | null;
   capturedPhotoUrl: string | null;
   composedPrintBlob: Blob | null;

@@ -4,33 +4,32 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
 
-const source = fs.readFileSync(new URL('../src/services/camera.ts', import.meta.url), 'utf8');
-const compiled = ts.transpileModule(source, {
+const compile = path => ts.transpileModule(fs.readFileSync(new URL(path, import.meta.url), 'utf8'), {
   compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
 }).outputText;
 
-test('two square captures fill the top and bottom of one square photo', async () => {
+test('two complete square captures occupy separate slots in the long frame', async () => {
+  const layoutExports = {};
+  vm.runInNewContext(compile('../src/services/frameLayout.ts'), { exports: layoutExports });
   const draws = [];
   let closed = 0;
-  const exports = {};
-  vm.runInNewContext(compiled, {
-    exports,
+  const canvas = {
+    width: 0, height: 0,
+    getContext: () => ({ fillRect() {}, drawImage: (...args) => draws.push(args) }),
+    toBlob: callback => callback(new Blob(['combined'], { type: 'image/jpeg' })),
+  };
+  const cameraExports = {};
+  vm.runInNewContext(compile('../src/services/camera.ts'), {
+    exports: cameraExports,
+    require: () => layoutExports,
     Blob,
     createImageBitmap: async () => ({ width: 1080, height: 1080, close: () => { closed++; } }),
-    document: {
-      createElement: () => ({
-        width: 0,
-        height: 0,
-        getContext: () => ({ drawImage: (...args) => draws.push(args) }),
-        toBlob: callback => callback(new Blob(['combined'], { type: 'image/jpeg' })),
-      }),
-    },
+    document: { createElement: () => canvas },
   });
-
-  const combined = await exports.combineTwoPhotos(new Blob(['first']), new Blob(['second']));
-  assert.equal(combined.type, 'image/jpeg');
-  assert.equal(draws.length, 2);
-  assert.deepEqual(Array.from(draws[0].slice(1)), [0, 270, 1080, 540, 0, 0, 1080, 540]);
-  assert.deepEqual(Array.from(draws[1].slice(1)), [0, 270, 1080, 540, 0, 540, 1080, 540]);
+  const result = await cameraExports.combineTwoPhotos(new Blob(['first']), new Blob(['second']));
+  assert.equal(result.type, 'image/jpeg');
+  assert.deepEqual([canvas.width, canvas.height], [1080, 1920]);
+  assert.deepEqual(Array.from(draws[0].slice(1)), [120, 90, 840, 840]);
+  assert.deepEqual(Array.from(draws[1].slice(1)), [120, 990, 840, 840]);
   assert.equal(closed, 2);
 });

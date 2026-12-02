@@ -2,17 +2,17 @@ import React from 'react';
 import { Check, ArrowRight, ArrowLeft } from 'lucide-react';
 import { usePhotobox } from '../context/PhotoboxContext';
 import { Header } from '../components/Header';
-import { getFramePhotoArea } from '../services/frameLayout';
+import { getFramePhotoArea, TWO_PHOTO_FRAME_ID, TWO_PHOTO_LAYOUT } from '../services/frameLayout';
 
 export const FrameSelectionScreen: React.FC = () => {
   const {
     frames,
     selectedFrame,
+    session,
     selectFrame,
+    selectPhotoCount,
     proceedToCamera,
     resetToWelcome,
-    photoCount,
-    setPhotoCount,
   } = usePhotobox();
 
   return (
@@ -30,24 +30,18 @@ export const FrameSelectionScreen: React.FC = () => {
           </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-3" role="group" aria-label="Jumlah foto dalam satu hasil">
-          {([1, 2] as const).map(count => (
-            <button
-              key={count}
-              type="button"
-              onClick={() => setPhotoCount(count)}
-              aria-pressed={photoCount === count}
-              className={`min-h-[48px] rounded-xl border-2 font-semibold ${photoCount === count ? 'border-brand-blue bg-brand-blue-light text-brand-blue' : 'border-brand-border text-brand-dark'}`}
-            >
+        <div className="grid grid-cols-2 gap-3 mb-4" aria-label="Jumlah foto">
+          {[1, 2].map(count => (
+            <button key={count} type="button" onClick={() => selectPhotoCount(count as 1 | 2)}
+              className={`rounded-xl py-3 font-semibold border-2 ${session.photoCount === count ? 'border-brand-blue bg-brand-blue-light/40 text-brand-blue' : 'border-brand-border text-brand-dark'}`}>
               {count} Foto
             </button>
           ))}
         </div>
-        {photoCount === 2 && <p className="mt-2 text-center text-sm text-brand-muted">Dua jepretan disusun atas–bawah dalam satu bingkai.</p>}
 
         {/* 3 Selectable Frame Cards */}
         <div className="flex-1 flex flex-col gap-4 justify-center py-2">
-          {frames.map((frame) => {
+          {frames.filter(frame => session.photoCount === 2 ? frame.id === TWO_PHOTO_FRAME_ID : frame.id !== TWO_PHOTO_FRAME_ID).map((frame) => {
             const isSelected = selectedFrame.id === frame.id;
             const previewUrl = frame.customDataUrl || frame.defaultUrl;
             const photoArea = getFramePhotoArea(frame.id);
@@ -63,9 +57,11 @@ export const FrameSelectionScreen: React.FC = () => {
                 }`}
               >
                 {/* Frame Thumbnail Preview */}
-                <div className="w-20 aspect-[3/4] sm:w-24 rounded-xl border border-brand-border bg-slate-50 flex items-center justify-center p-1 overflow-hidden relative shrink-0">
+                <div className={`w-20 ${session.photoCount === 2 ? 'aspect-[9/16]' : 'aspect-[3/4]'} sm:w-24 rounded-xl border border-brand-border bg-slate-50 flex items-center justify-center p-1 overflow-hidden relative shrink-0`}>
                   <div className="w-full h-full bg-white rounded flex items-center justify-center relative overflow-hidden">
-                    <span style={{ left: `${photoArea.x / 1080 * 100}%`, top: `${photoArea.y / 1440 * 100}%`, width: `${photoArea.size / 1080 * 100}%` }} className="absolute aspect-square bg-slate-200/50" />
+                    {(session.photoCount === 2 ? TWO_PHOTO_LAYOUT.areas : [photoArea]).map((area, index) => (
+                      <span key={index} style={{ left: `${area.x / 1080 * 100}%`, top: `${area.y / (session.photoCount === 2 ? 1920 : 1440) * 100}%`, width: `${area.size / 1080 * 100}%` }} className="absolute aspect-square bg-slate-200/50" />
+                    ))}
                     <img
                       src={previewUrl}
                       alt={frame.name}

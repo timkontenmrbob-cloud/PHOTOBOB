@@ -1,5 +1,5 @@
 import { AdminSettings } from '../types';
-import { getFramePhotoArea } from './frameLayout';
+import { getFramePhotoArea, TWO_PHOTO_FRAME_ID, TWO_PHOTO_LAYOUT } from './frameLayout';
 import { applyPrintCalibration, calibratePixels, liftPhotoShadows, NEUTRAL_CALIBRATION, smoothPhotoPixels } from './printCalibration';
 
 export interface ComposeOptions {
@@ -112,10 +112,11 @@ export async function composePhotoboxLayout(options: ComposeOptions): Promise<Co
 
   // Digital files keep the exact design coordinates; print margins apply only to paper.
   const area = getFramePhotoArea(options.frameId);
+  const isTwoPhoto = options.frameId === TWO_PHOTO_FRAME_ID;
   const marginX = fullResolution ? 0 : Math.min(Math.floor(printWidth / 4), Math.max(0, (settings.marginHorizontal ?? 16) * layoutScale));
   const frameWidth = printWidth - marginX * 2;
-  const frameHeight = Math.round(frameWidth * 4 / 3);
-  const layoutHeight = Math.round(printWidth * 4 / 3);
+  const frameHeight = Math.round(frameWidth * (isTwoPhoto ? TWO_PHOTO_LAYOUT.height / TWO_PHOTO_LAYOUT.width : 4 / 3));
+  const layoutHeight = Math.round(printWidth * (isTwoPhoto ? TWO_PHOTO_LAYOUT.height / TWO_PHOTO_LAYOUT.width : 4 / 3));
   const frameY = headerHeight + Math.round((layoutHeight - frameHeight) / 2);
   const photoSize = frameWidth * area.size / 1080;
   const photoX = marginX + frameWidth * area.x / 1080;
@@ -172,11 +173,17 @@ export async function composePhotoboxLayout(options: ComposeOptions): Promise<Co
   const pMin = Math.min(pW, pH);
   const pX = Math.round((pW - pMin) / 2);
   const pY = Math.round((pH - pMin) / 2);
-  ctx.drawImage(photoImg, pX, pY, pMin, pMin, photoX, photoY, photoSize, photoSize);
+  if (isTwoPhoto) {
+    ctx.drawImage(photoImg, marginX, frameY, frameWidth, frameHeight);
+  } else {
+    ctx.drawImage(photoImg, pX, pY, pMin, pMin, photoX, photoY, photoSize, photoSize);
+  }
   const shadowLift = settings.printCalibration?.shadowLift || 0;
-  const photoBounds = { x: Math.round(photoX), y: Math.round(photoY), size: Math.round(photoSize) };
+  const photoBounds = (isTwoPhoto
+    ? TWO_PHOTO_LAYOUT.areas.map(item => ({ x: Math.round(marginX + frameWidth * item.x / 1080), y: Math.round(frameY + frameHeight * item.y / 1920), size: Math.round(frameWidth * item.size / 1080) }))
+    : [{ x: Math.round(photoX), y: Math.round(photoY), size: Math.round(photoSize) }]);
   const sourcePhotoPixels = !options.digital && settings.printOriginalPhoto === false && shadowLift > 0
-    ? ctx.getImageData(photoBounds.x, photoBounds.y, photoBounds.size, photoBounds.size)
+    ? photoBounds.map(bounds => ({ bounds, pixels: ctx.getImageData(bounds.x, bounds.y, bounds.size, bounds.size) }))
     : null;
 
   // 4. Fit the frame without stretching. Existing square frames still align with the photo.
@@ -251,9 +258,11 @@ export async function composePhotoboxLayout(options: ComposeOptions): Promise<Co
     const printCtx = printSource.getContext('2d', { willReadFrequently: true });
     if (!printCtx) throw new Error('Gagal menyiapkan gambar cetak.');
     printCtx.drawImage(canvas, 0, 0);
-    smoothPhotoPixels(sourcePhotoPixels.data, photoBounds.size, photoBounds.size);
-    liftPhotoShadows(sourcePhotoPixels.data, shadowLift);
-    printCtx.putImageData(sourcePhotoPixels, photoBounds.x, photoBounds.y);
+    sourcePhotoPixels.forEach(({ bounds, pixels }) => {
+      smoothPhotoPixels(pixels.data, bounds.size, bounds.size);
+      liftPhotoShadows(pixels.data, shadowLift);
+      printCtx.putImageData(pixels, bounds.x, bounds.y);
+    });
     drawFrame(printCtx);
   }
   const printCanvas = applyPrintCalibration(printSource, settings);

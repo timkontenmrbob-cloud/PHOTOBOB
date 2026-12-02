@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Camera, ArrowLeft, RefreshCw, AlertTriangle } from 'lucide-react';
 import { usePhotobox } from '../context/PhotoboxContext';
 import { Header } from '../components/Header';
-import { getFramePhotoArea } from '../services/frameLayout';
+import { getFramePhotoArea, TWO_PHOTO_LAYOUT } from '../services/frameLayout';
 import {
   requestCameraStream,
   stopCameraStream,
@@ -12,10 +12,9 @@ import {
 export const CameraScreen: React.FC = () => {
   const {
     selectedFrame,
+    session,
     handlePhotoCaptured,
     backToFrameSelection,
-    photoCount,
-    firstShotReady,
   } = usePhotobox();
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -80,8 +79,8 @@ export const CameraScreen: React.FC = () => {
       setIsCapturing(true);
       // Capture 1:1 square photo mirrored to match selfie preview
       const photoBlob = await captureSquarePhoto(videoRef.current, 1080);
-      const completed = await handlePhotoCaptured(photoBlob);
-      if (completed) {
+      const complete = await handlePhotoCaptured(photoBlob);
+      if (complete) {
         stopCameraStream(streamRef.current);
         streamRef.current = null;
       } else {
@@ -95,7 +94,9 @@ export const CameraScreen: React.FC = () => {
   };
 
   const frameOverlayUrl = selectedFrame.customDataUrl || selectedFrame.defaultUrl;
-  const photoArea = getFramePhotoArea(selectedFrame.id);
+  const twoPhoto = session.photoCount === 2;
+  const activeArea = TWO_PHOTO_LAYOUT.areas[session.firstPhotoBlob ? 1 : 0];
+  const singlePhotoArea = getFramePhotoArea(selectedFrame.id);
 
   return (
     <div className="min-h-screen flex flex-col bg-white text-brand-dark">
@@ -105,23 +106,28 @@ export const CameraScreen: React.FC = () => {
         {/* Title & Instruction */}
         <div className="text-center mb-3">
           <h1 className="text-2xl sm:text-3xl font-extrabold text-brand-dark tracking-tight mb-1">
-            {photoCount === 2 ? `Foto ${firstShotReady ? 2 : 1} dari 2` : 'Siapkan Pose Terbaikmu!'}
+            {twoPhoto ? `Foto ${session.firstPhotoBlob ? 2 : 1} dari 2` : 'Siapkan Pose Terbaikmu!'}
           </h1>
           <p className="text-[17px] text-brand-muted">
-            {photoCount === 2 ? 'Pose di tengah area panduan, lalu ambil foto.' : 'Lihat kamera, lalu tekan tombol di bawah.'}
+            Lihat kamera, lalu tekan tombol di bawah.
           </p>
         </div>
 
         {/* Portrait frame around the square selfie */}
-        <div className="w-full aspect-[3/4] max-w-[370px] rounded-2xl overflow-hidden relative bg-white shadow-inner border-2 border-brand-border flex items-center justify-center">
+        <div className={`w-full ${twoPhoto ? 'aspect-[9/16] max-w-[310px]' : 'aspect-[3/4] max-w-[370px]'} rounded-2xl overflow-hidden relative bg-white shadow-inner border-2 border-brand-border flex items-center justify-center`}>
+          {twoPhoto && session.firstPhotoUrl && (
+            <img src={session.firstPhotoUrl} alt="Foto pertama" className="absolute object-cover" style={{ left: `${activeArea.x / 1080 * 100}%`, top: `${TWO_PHOTO_LAYOUT.areas[0].y / 1920 * 100}%`, width: `${activeArea.size / 1080 * 100}%`, height: `${activeArea.size / 1920 * 100}%` }} />
+          )}
           {/* Camera Video (mirrored for natural selfie view) */}
           <video
             ref={videoRef}
             playsInline
             muted
             autoPlay
-            style={{ left: `${photoArea.x / 1080 * 100}%`, top: `${photoArea.y / 1440 * 100}%`, width: `${photoArea.size / 1080 * 100}%` }}
             className="absolute aspect-square object-cover -scale-x-100"
+            style={twoPhoto
+              ? { left: `${activeArea.x / 1080 * 100}%`, top: `${activeArea.y / 1920 * 100}%`, width: `${activeArea.size / 1080 * 100}%` }
+              : { left: `${singlePhotoArea.x / 1080 * 100}%`, top: `${singlePhotoArea.y / 1440 * 100}%`, width: `${singlePhotoArea.size / 1080 * 100}%` }}
           />
 
           {/* Real-time Selected Frame Overlay */}
@@ -129,15 +135,8 @@ export const CameraScreen: React.FC = () => {
             src={frameOverlayUrl}
             alt="Frame Overlay"
             onLoad={(e) => setSquareFrame(Math.abs(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight - 1) < 0.01)}
-            className={`absolute object-contain pointer-events-none z-10 ${squareFrame ? 'left-[5.555556%] top-[6.25%] w-[88.888889%] aspect-square' : 'left-0 w-full inset-y-0 h-full'}`}
+            className={`absolute object-contain pointer-events-none z-10 ${!twoPhoto && squareFrame ? 'left-[5.555556%] top-[6.25%] w-[88.888889%] aspect-square' : 'left-0 w-full inset-y-0 h-full'}`}
           />
-
-          {photoCount === 2 && (
-            <div
-              style={{ left: `${photoArea.x / 1080 * 100}%`, top: `${(photoArea.y + photoArea.size / 4) / 1440 * 100}%`, width: `${photoArea.size / 1080 * 100}%`, height: `${photoArea.size / 2880 * 100}%` }}
-              className="absolute z-10 border-2 border-dashed border-white/80 shadow-[0_0_0_1px_rgba(0,0,0,0.45)] pointer-events-none"
-            />
-          )}
 
           {/* Loading Indicator */}
           {isLoading && (
@@ -198,7 +197,7 @@ export const CameraScreen: React.FC = () => {
                 <span className="block text-sm sm:text-base">TUNJUKKAN POSE TERBAIKMU</span>
                 <span className="block text-lg">({countdown})</span>
               </>
-            ) : photoCount === 2 ? `AMBIL FOTO ${firstShotReady ? 2 : 1}` : 'AMBIL FOTO'}
+            ) : twoPhoto ? `AMBIL FOTO ${session.firstPhotoBlob ? '2' : '1'}` : 'AMBIL FOTO'}
           </span>
         </button>
 

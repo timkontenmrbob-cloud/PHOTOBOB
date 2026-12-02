@@ -4,12 +4,6 @@ export const NEUTRAL_CALIBRATION: PrintCalibration = {
   brightness: 1, contrast: 1, gamma: 1, method: 'grayscale', threshold: 128,
 };
 
-export function useAppThermalRaster(settings: AdminSettings): boolean {
-  return settings.printerMode === 'android-bluetooth' && settings.paperWidth === 80 &&
-    settings.printOriginalPhoto === false && settings.printCalibration?.method === 'grayscale' &&
-    (settings.printCalibration.shadowLift || 0) > 0;
-}
-
 /** Smooth sensor grain in the photo before lifting its shadows. */
 export function smoothPhotoPixels(pixels: Uint8ClampedArray, width: number, height: number): void {
   const source = pixels.slice();
@@ -25,34 +19,8 @@ export function smoothPhotoPixels(pixels: Uint8ClampedArray, width: number, heig
         const average = (center * 4 + (left + right + top + bottom) * 2 +
           source[offset - width * 4 - 4 + channel] + source[offset - width * 4 + 4 + channel] +
           source[offset + width * 4 - 4 + channel] + source[offset + width * 4 + 4 + channel]) / 16;
-        pixels[offset + channel] = Math.round(center * 0.4 + average * 0.6);
+        pixels[offset + channel] = Math.round(center * 0.2 + average * 0.8);
       }
-    }
-  }
-}
-
-const BAYER_8X8 = [
-  0, 48, 12, 60, 3, 51, 15, 63,
-  32, 16, 44, 28, 35, 19, 47, 31,
-  8, 56, 4, 52, 11, 59, 7, 55,
-  40, 24, 36, 20, 43, 27, 39, 23,
-  2, 50, 14, 62, 1, 49, 13, 61,
-  34, 18, 46, 30, 33, 17, 45, 29,
-  10, 58, 6, 54, 9, 57, 5, 53,
-  42, 26, 38, 22, 41, 25, 37, 21,
-];
-
-/** Stable dots with a small reduction in black coverage for thermal dot gain. */
-export function orderedDitherPixels(pixels: Uint8ClampedArray, width: number, height: number): void {
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      const offset = (y * width + x) * 4;
-      const gray = pixels[offset];
-      const tone = gray <= 32 ? 0 : Math.min(255, gray + 18);
-      const threshold = (BAYER_8X8[(y % 8) * 8 + x % 8] + 0.5) * 4;
-      const value = tone < threshold ? 0 : 255;
-      pixels[offset] = pixels[offset + 1] = pixels[offset + 2] = value;
-      pixels[offset + 3] = 255;
     }
   }
 }
@@ -144,7 +112,6 @@ export function applyPrintCalibration(source: HTMLCanvasElement, settings: Admin
       if (calibrated[i] >= 240) calibrated[i] = calibrated[i + 1] = calibrated[i + 2] = 255;
     }
   }
-  if (useAppThermalRaster(settings)) orderedDitherPixels(calibrated, canvas.width, canvas.height);
   pixels.data.set(calibrated);
   ctx.putImageData(pixels, 0, 0);
   return canvas;

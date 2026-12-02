@@ -8,7 +8,6 @@ import {
   PrintJobParams,
   PrintResult,
 } from '../../types';
-import { useAppThermalRaster } from '../printCalibration';
 
 export class AndroidCleanterPrinter implements PrinterAdapter {
   readonly id = 'android-bluetooth';
@@ -92,7 +91,7 @@ export class AndroidCleanterPrinter implements PrinterAdapter {
           type: 'image',
           base64: base64Image,
           align: 'center',
-          dither: !useAppThermalRaster(settings), // Pre-dithered XS-80BT images must not be dithered again.
+          dither: true, // Let Cleanter perform the thermal conversion once.
         },
         {
           type: 'feed',

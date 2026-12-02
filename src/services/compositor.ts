@@ -173,21 +173,15 @@ export async function composePhotoboxLayout(options: ComposeOptions): Promise<Co
   const pX = Math.round((pW - pMin) / 2);
   const pY = Math.round((pH - pMin) / 2);
   ctx.drawImage(photoImg, pX, pY, pMin, pMin, photoX, photoY, photoSize, photoSize);
-
-  // Lift backlit faces in the photo only; keep frame text and artwork crisp.
   const shadowLift = settings.printCalibration?.shadowLift || 0;
-  if (!options.digital && settings.printOriginalPhoto === false && shadowLift > 0) {
-    const x = Math.round(photoX);
-    const y = Math.round(photoY);
-    const size = Math.round(photoSize);
-    const photoPixels = ctx.getImageData(x, y, size, size);
-    smoothPhotoPixels(photoPixels.data, size, size);
-    liftPhotoShadows(photoPixels.data, shadowLift);
-    ctx.putImageData(photoPixels, x, y);
-  }
+  const photoBounds = { x: Math.round(photoX), y: Math.round(photoY), size: Math.round(photoSize) };
+  const sourcePhotoPixels = !options.digital && settings.printOriginalPhoto === false && shadowLift > 0
+    ? ctx.getImageData(photoBounds.x, photoBounds.y, photoBounds.size, photoBounds.size)
+    : null;
 
   // 4. Fit the frame without stretching. Existing square frames still align with the photo.
-  if (frameImg) {
+  const drawFrame = (target: CanvasRenderingContext2D) => {
+    if (!frameImg) return;
     const fW = frameImg.naturalWidth || frameImg.width;
     const fH = frameImg.naturalHeight || frameImg.height;
     const isSquare = Math.abs(fW / fH - 1) < 0.01;
@@ -196,8 +190,9 @@ export async function composePhotoboxLayout(options: ComposeOptions): Promise<Co
     const drawHeight = isSquare ? photoSize : fH * scale;
     const drawX = marginX + (frameWidth - drawWidth) / 2;
     const drawY = isSquare ? photoY : frameY + (frameHeight - drawHeight) / 2;
-    ctx.drawImage(frameImg, 0, 0, fW, fH, drawX, drawY, drawWidth, drawHeight);
-  }
+    target.drawImage(frameImg, 0, 0, fW, fH, drawX, drawY, drawWidth, drawHeight);
+  };
+  drawFrame(ctx);
 
   // 5. Render FOOTER (Only if showFooter is true and footerHeight > 0)
   if (showFooter && footerHeight > 0) {
@@ -245,13 +240,28 @@ export async function composePhotoboxLayout(options: ComposeOptions): Promise<Co
     return { previewUrl: '', thermalPreviewUrl: '', cleanterBase64: '', width: printWidth, height: totalHeight, colorBlob, bwBlob };
   }
 
-  // Original photo mode preserves camera colors and bypasses all print filters.
-  const printCanvas = applyPrintCalibration(canvas, settings);
+  // Keep the visitor preview in the original camera colors. Prepare a separate
+  // canvas for the thermal printer so noise reduction never alters the preview.
+  const previewUrl = canvas.toDataURL('image/png');
+  let printSource = canvas;
+  if (sourcePhotoPixels) {
+    printSource = document.createElement('canvas');
+    printSource.width = printWidth;
+    printSource.height = totalHeight;
+    const printCtx = printSource.getContext('2d', { willReadFrequently: true });
+    if (!printCtx) throw new Error('Gagal menyiapkan gambar cetak.');
+    printCtx.drawImage(canvas, 0, 0);
+    smoothPhotoPixels(sourcePhotoPixels.data, photoBounds.size, photoBounds.size);
+    liftPhotoShadows(sourcePhotoPixels.data, shadowLift);
+    printCtx.putImageData(sourcePhotoPixels, photoBounds.x, photoBounds.y);
+    drawFrame(printCtx);
+  }
+  const printCanvas = applyPrintCalibration(printSource, settings);
   const thermalPreviewUrl = printCanvas.toDataURL('image/png');
   const cleanterBase64 = thermalPreviewUrl.replace(/^data:image\/png;base64,/, '');
 
   return {
-    previewUrl: thermalPreviewUrl,
+    previewUrl,
     thermalPreviewUrl,
     cleanterBase64,
     width: printCanvas.width,

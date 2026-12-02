@@ -31,7 +31,7 @@ async function loadImage(url: string) {
 
 // Labels exist only on test strips. Production photos never get calibration text.
 async function labeledSample(result: ComposeResult, settings: AdminSettings, number: number, frameName: string) {
-  const image = await loadImage(result.previewUrl);
+  const image = await loadImage(result.thermalPreviewUrl);
   const canvas = document.createElement('canvas');
   canvas.width = result.width;
   const scale = canvas.width / 576;

@@ -15,6 +15,7 @@ export const PhotoSharingSettings: React.FC = () => {
   return <section className="rounded-2xl border border-brand-border p-5 space-y-3">
     <h2 className="text-lg font-bold">Download Foto via QR</h2>
     <p className="text-sm text-brand-muted">Dua file JPG: hitam putih dan full color. Masa download 30 hari sejak foto dibuat. Antrean upload: {pending} sesi.</p>
+    <p className="text-xs text-brand-muted">Pengaturan ini berlaku hanya pada browser dan perangkat yang sedang dipakai. Simpan juga di HP photobox yang mencetak foto.</p>
     <label className="block text-sm">Penyimpanan Supabase<input readOnly value={config.supabaseUrl} placeholder="VITE_SUPABASE_URL belum diatur saat build" className="block w-full border rounded-lg p-3 mt-1 bg-gray-50" /></label>
     <label className="block text-sm">Alamat website publik<input value={config.siteUrl} onChange={event => setConfig({ ...config, siteUrl: event.target.value.trim() })} className="block w-full border rounded-lg p-3 mt-1" placeholder="https://photobox.vercel.app" /></label>
     <label className="block text-sm">Kunci upload kiosk<input type="password" autoComplete="off" value={config.kioskKey} onChange={event => setConfig({ ...config, kioskKey: event.target.value.trim() })} className="block w-full border rounded-lg p-3 mt-1" /></label>

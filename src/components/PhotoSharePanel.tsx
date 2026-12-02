@@ -8,6 +8,7 @@ export const PhotoSharePanel: React.FC = () => {
   const { session } = usePhotobox();
   const [job, setJob] = useState<PhotoShareJob>();
   const [qr, setQr] = useState('');
+  const [configured, setConfigured] = useState(sharingConfigured);
   useEffect(() => {
     let active = true;
     const refresh = async () => {
@@ -15,22 +16,30 @@ export const PhotoSharePanel: React.FC = () => {
       if (active) setJob(next);
     };
     void refresh().catch(() => {});
-    const listener = () => { void refresh().catch(() => {}); };
+    const listener = () => {
+      setConfigured(sharingConfigured());
+      void refresh().catch(() => {});
+    };
     window.addEventListener('photobox-sharing-updated', listener);
-    return () => { active = false; window.removeEventListener('photobox-sharing-updated', listener); };
+    window.addEventListener('storage', listener);
+    return () => {
+      active = false;
+      window.removeEventListener('photobox-sharing-updated', listener);
+      window.removeEventListener('storage', listener);
+    };
   }, [session.shareId]);
   useEffect(() => {
     let active = true;
     setQr('');
-    if (job && sharingConfigured()) {
+    if (job && configured) {
       const code = qrcode(0, 'M');
       code.addData(photoShareUrl(job.id));
       code.make();
       if (active) setQr(code.createDataURL(4, 16));
     }
     return () => { active = false; };
-  }, [job]);
-  if (!sharingConfigured()) return <p className="text-sm text-brand-muted mb-4">Download QR belum aktif. Team perlu menghubungkan penyimpanan di Admin.</p>;
+  }, [job, configured]);
+  if (!configured) return <p className="text-sm text-brand-muted mb-4">QR belum aktif di HP ini. Buka Admin pada HP photobox, lalu simpan kunci upload kiosk di bagian Download Foto via QR.</p>;
   return (
     <section className="w-full rounded-2xl border border-brand-border p-4 mb-5" aria-live="polite">
       <h2 className="text-xl font-bold">Simpan fotomu di HP</h2>

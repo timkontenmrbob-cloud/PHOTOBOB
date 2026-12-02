@@ -166,6 +166,19 @@ export const PhotoboxProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const refreshFramesFromDb = useCallback(async () => {
     try {
       const customMap = await getAllCustomFrames();
+      const oldTwoPhotoFrame = customMap[TWO_PHOTO_FRAME_ID];
+      if (oldTwoPhotoFrame) {
+        const image = new Image();
+        const validSize = await new Promise<boolean>(resolve => {
+          image.onload = () => resolve(image.naturalWidth === TWO_PHOTO_LAYOUT.width && image.naturalHeight === TWO_PHOTO_LAYOUT.height);
+          image.onerror = () => resolve(false);
+          image.src = oldTwoPhotoFrame;
+        });
+        if (!validSize) {
+          URL.revokeObjectURL(oldTwoPhotoFrame);
+          delete customMap[TWO_PHOTO_FRAME_ID];
+        }
+      }
       setFrames(
         DEFAULT_FRAMES.map((f) => {
           if (customMap[f.id]) {
@@ -598,9 +611,9 @@ export const PhotoboxProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       if (frameId === TWO_PHOTO_FRAME_ID) {
         if (file.type !== 'image/png') throw new Error('Bingkai dua foto harus berupa PNG.');
         const bitmap = await createImageBitmap(file);
-        const valid = bitmap.width === 1080 && bitmap.height === 2400;
+        const valid = bitmap.width === 1080 && bitmap.height === 1440;
         bitmap.close();
-        if (!valid) throw new Error('Ukuran bingkai dua foto harus 1080 × 2400 piksel.');
+        if (!valid) throw new Error('Ukuran bingkai dua foto harus 1080 × 1440 piksel.');
       }
       await saveFrameAsset(frameId, file);
       await refreshFramesFromDb();

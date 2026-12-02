@@ -35,7 +35,7 @@ export const PhotoPreviewScreen: React.FC = () => {
         <div className={`w-full ${twoPhoto ? 'max-w-[360px]' : 'max-w-[320px]'} flex flex-col items-center`}>
           <div className={`w-full bg-white overflow-hidden relative transition-all ${twoPhoto ? '' : 'rounded-2xl shadow-md border-2 border-brand-border p-3'}`}>
             {isComposing || !session.composedPrintBase64 ? (
-              <div className={`min-h-[260px] ${twoPhoto ? 'aspect-[9/20]' : 'aspect-[3/4]'} w-full flex flex-col items-center justify-center gap-3 bg-brand-blue-light/50 rounded-xl`}>
+              <div className="min-h-[260px] aspect-[3/4] w-full flex flex-col items-center justify-center gap-3 bg-brand-blue-light/50 rounded-xl">
                 <RefreshCw className="w-10 h-10 text-brand-blue animate-spin" />
                 <p className="text-base font-semibold text-brand-dark">Menyiapkan Foto</p>
               </div>
@@ -53,7 +53,7 @@ export const PhotoPreviewScreen: React.FC = () => {
                   {twoPhoto && session.composedPreviewUrl && ([0, 1] as const).map(index => (
                     <button key={index} type="button" onClick={() => removeTwoPhoto(index)}
                       aria-label={`Hapus foto ${index + 1} dan ambil ulang`}
-                      style={{ top: `${index === 0 ? 2 : 47}%` }}
+                      style={{ top: `${index === 0 ? 2 : 44}%` }}
                       className="absolute right-2 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-black/75 text-white">
                       <X className="h-6 w-6" />
                     </button>

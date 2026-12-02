@@ -57,10 +57,10 @@ export const FrameSelectionScreen: React.FC = () => {
                 }`}
               >
                 {/* Frame Thumbnail Preview */}
-                <div className={`w-20 ${session.photoCount === 2 ? 'aspect-[9/20]' : 'aspect-[3/4]'} sm:w-24 rounded-xl border border-brand-border bg-slate-50 flex items-center justify-center p-1 overflow-hidden relative shrink-0`}>
+                <div className="w-20 aspect-[3/4] sm:w-24 rounded-xl border border-brand-border bg-slate-50 flex items-center justify-center p-1 overflow-hidden relative shrink-0">
                   <div className="w-full h-full bg-white rounded flex items-center justify-center relative overflow-hidden">
-                    {(session.photoCount === 2 ? TWO_PHOTO_LAYOUT.areas : [photoArea]).map((area, index) => (
-                      <span key={index} style={{ left: `${area.x / 1080 * 100}%`, top: `${area.y / (session.photoCount === 2 ? TWO_PHOTO_LAYOUT.height : 1440) * 100}%`, width: `${area.size / 1080 * 100}%` }} className="absolute aspect-square bg-slate-200/50" />
+                    {(session.photoCount === 2 ? TWO_PHOTO_LAYOUT.areas : [{ x: photoArea.x, y: photoArea.y, width: photoArea.size, height: photoArea.size }]).map((area, index) => (
+                      <span key={index} style={{ left: `${area.x / 1080 * 100}%`, top: `${area.y / 1440 * 100}%`, width: `${area.width / 1080 * 100}%`, height: `${area.height / 1440 * 100}%` }} className="absolute bg-slate-200/50" />
                     ))}
                     <img
                       src={previewUrl}

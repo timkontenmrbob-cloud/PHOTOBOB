@@ -980,7 +980,7 @@ export const AdminSettingsScreen: React.FC<{ onClose: () => void }> = ({ onClose
                 Buat area foto transparan <b>960 × 960 piksel</b>. Bingkai 1 dan 2: <b>X: 60, Y: 90</b>.
                 Khusus Bingkai 3: <b>X: 60, Y: 150</b>, margin kiri/kanan 60 piksel, area atas 150 piksel, dan bawah 330 piksel.
                 Foto tetap 1:1. Gunakan tulisan hitam yang cukup besar agar terbaca di printer thermal. Aset tersimpan permanen di IndexedDB dan dapat digunakan offline.
-                <br /><br />Bingkai <b>Dua Foto</b> memakai PNG transparan <b>1080 × 2400 piksel</b>. Dua foto penuh bersambung, masing-masing <b>1080 × 1080 piksel</b>: atas <b>X: 0, Y: 0</b>, bawah <b>X: 0, Y: 1080</b>. Sisakan kedua area itu transparan. Desain hanya di <b>footer Y: 2160–2400</b>; tanpa header atau kotak pemisah foto.
+                <br /><br />Bingkai <b>Dua Foto</b> memakai PNG transparan <b>1080 × 1440 piksel</b>. Dua foto dipotong ke rasio <b>9:5</b> dan disusun bersambung, masing-masing <b>1080 × 600 piksel</b>: atas <b>X: 0, Y: 0</b>, bawah <b>X: 0, Y: 600</b>. Sisakan kedua area itu transparan. Desain hanya di <b>footer Y: 1200–1440</b>; tanpa header atau kotak pemisah foto.
               </p>
             </div>
 
@@ -993,7 +993,7 @@ export const AdminSettingsScreen: React.FC<{ onClose: () => void }> = ({ onClose
                     className="bg-white border-2 border-brand-border rounded-2xl p-4 flex items-center gap-4 shadow-sm"
                   >
                     {/* Thumbnail */}
-                    <div className={`w-24 ${frame.id === 'frame-two-photo' ? 'aspect-[9/20]' : 'aspect-[3/4]'} rounded-xl border border-brand-border bg-slate-100 p-1 shrink-0 flex items-center justify-center relative overflow-hidden`}>
+                    <div className="w-24 aspect-[3/4] rounded-xl border border-brand-border bg-slate-100 p-1 shrink-0 flex items-center justify-center relative overflow-hidden">
                       <img
                         src={previewUrl}
                         alt={frame.name}

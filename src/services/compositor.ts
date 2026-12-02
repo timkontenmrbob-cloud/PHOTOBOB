@@ -180,10 +180,10 @@ export async function composePhotoboxLayout(options: ComposeOptions): Promise<Co
   }
   const shadowLift = settings.printCalibration?.shadowLift || 0;
   const photoBounds = (isTwoPhoto
-    ? TWO_PHOTO_LAYOUT.areas.map(item => ({ x: Math.round(marginX + frameWidth * item.x / 1080), y: Math.round(frameY + frameHeight * item.y / TWO_PHOTO_LAYOUT.height), size: Math.round(frameWidth * item.size / 1080) }))
-    : [{ x: Math.round(photoX), y: Math.round(photoY), size: Math.round(photoSize) }]);
+    ? TWO_PHOTO_LAYOUT.areas.map(item => ({ x: Math.round(marginX + frameWidth * item.x / 1080), y: Math.round(frameY + frameHeight * item.y / TWO_PHOTO_LAYOUT.height), width: Math.round(frameWidth * item.width / 1080), height: Math.round(frameWidth * item.height / 1080) }))
+    : [{ x: Math.round(photoX), y: Math.round(photoY), width: Math.round(photoSize), height: Math.round(photoSize) }]);
   const sourcePhotoPixels = !options.digital && settings.printOriginalPhoto === false && shadowLift > 0
-    ? photoBounds.map(bounds => ({ bounds, pixels: ctx.getImageData(bounds.x, bounds.y, bounds.size, bounds.size) }))
+    ? photoBounds.map(bounds => ({ bounds, pixels: ctx.getImageData(bounds.x, bounds.y, bounds.width, bounds.height) }))
     : null;
 
   // 4. Fit the frame without stretching. Existing square frames still align with the photo.
@@ -259,7 +259,7 @@ export async function composePhotoboxLayout(options: ComposeOptions): Promise<Co
     if (!printCtx) throw new Error('Gagal menyiapkan gambar cetak.');
     printCtx.drawImage(canvas, 0, 0);
     sourcePhotoPixels.forEach(({ bounds, pixels }) => {
-      smoothPhotoPixels(pixels.data, bounds.size, bounds.size);
+      smoothPhotoPixels(pixels.data, bounds.width, bounds.height);
       liftPhotoShadows(pixels.data, shadowLift);
       printCtx.putImageData(pixels, bounds.x, bounds.y);
     });

@@ -27,9 +27,8 @@ Dilengkapi antarmuka pengunjung yang bersih, modern, ramah lansia, dan sepenuhny
   - Target sentuh besar (tinggi tombol min. 60px), teks terbaca jelas (min. 18px), tanpa animasi berlebihan.
   - Ramah bagi pengguna lansia maupun pengunjung awam tanpa bantuan teknis.
 - **Tiga Pilihan Bingkai (Dapat Diganti Admin)**:
-  - *Bingkai 1 (Classic)*: Gaya minimalis & elegan.
-  - *Bingkai 2 (Retro)*: Gaya film vintage berlubang sprocket.
-  - *Bingkai 3 (Fun)*: Gaya ceria bertabur bintang & polkadot.
+  - *Polaroid*, *Music Player*, dan *Instagram*.
+  - Pengunjung dapat memilih satu atau dua jepretan; mode dua foto menyusun keduanya atas–bawah dalam satu area bingkai.
   - Admin dapat mengunggah file PNG kustom (1080x1080 transparan) yang tersimpan permanen di IndexedDB ponsel/laptop.
 - **Komposisi Struk Vertikal & Optimasi Thermal**:
   - Layout vertikal: Header ➔ Foto 1:1 + Bingkai ➔ Footer (tanggal & kode sesi) ➔ Bottom feed.

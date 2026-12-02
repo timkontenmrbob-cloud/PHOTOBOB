@@ -12,8 +12,8 @@ export type PrinterMode = 'windows-qz' | 'windows-usb' | 'android-bluetooth';
 
 export interface FrameItem {
   id: string; // 'frame-1' | 'frame-2' | 'frame-3'
-  name: string; // 'Bingkai 1', 'Bingkai 2', 'Bingkai 3'
-  styleName: string; // 'Classic', 'Retro', 'Fun'
+  name: string; // Display name, e.g. Polaroid, Music Player, Instagram
+  styleName: string; // Style label used in admin settings
   defaultUrl: string;
   customDataUrl?: string; // from IndexedDB if uploaded
   isCustom?: boolean;

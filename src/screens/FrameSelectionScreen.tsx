@@ -11,6 +11,8 @@ export const FrameSelectionScreen: React.FC = () => {
     selectFrame,
     proceedToCamera,
     resetToWelcome,
+    photoCount,
+    setPhotoCount,
   } = usePhotobox();
 
   return (
@@ -28,9 +30,24 @@ export const FrameSelectionScreen: React.FC = () => {
           </p>
         </div>
 
+        <div className="grid grid-cols-2 gap-3" role="group" aria-label="Jumlah foto dalam satu hasil">
+          {([1, 2] as const).map(count => (
+            <button
+              key={count}
+              type="button"
+              onClick={() => setPhotoCount(count)}
+              aria-pressed={photoCount === count}
+              className={`min-h-[48px] rounded-xl border-2 font-semibold ${photoCount === count ? 'border-brand-blue bg-brand-blue-light text-brand-blue' : 'border-brand-border text-brand-dark'}`}
+            >
+              {count} Foto
+            </button>
+          ))}
+        </div>
+        {photoCount === 2 && <p className="mt-2 text-center text-sm text-brand-muted">Dua jepretan disusun atas–bawah dalam satu bingkai.</p>}
+
         {/* 3 Selectable Frame Cards */}
         <div className="flex-1 flex flex-col gap-4 justify-center py-2">
-          {frames.map((frame, index) => {
+          {frames.map((frame) => {
             const isSelected = selectedFrame.id === frame.id;
             const previewUrl = frame.customDataUrl || frame.defaultUrl;
             const photoArea = getFramePhotoArea(frame.id);
@@ -48,7 +65,7 @@ export const FrameSelectionScreen: React.FC = () => {
                 {/* Frame Thumbnail Preview */}
                 <div className="w-20 aspect-[3/4] sm:w-24 rounded-xl border border-brand-border bg-slate-50 flex items-center justify-center p-1 overflow-hidden relative shrink-0">
                   <div className="w-full h-full bg-white rounded flex items-center justify-center relative overflow-hidden">
-                    <span style={{ left: `${photoArea.x / 1080 * 100}%`, top: `${photoArea.y / 1440 * 100}%`, width: `${photoArea.size / 1080 * 100}%` }} className="absolute aspect-square bg-slate-200/50 flex items-center justify-center text-[11px] text-brand-muted font-medium">Frame Foto Kotak</span>
+                    <span style={{ left: `${photoArea.x / 1080 * 100}%`, top: `${photoArea.y / 1440 * 100}%`, width: `${photoArea.size / 1080 * 100}%` }} className="absolute aspect-square bg-slate-200/50" />
                     <img
                       src={previewUrl}
                       alt={frame.name}
@@ -59,17 +76,7 @@ export const FrameSelectionScreen: React.FC = () => {
 
                 {/* Frame Details */}
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-[19px] font-bold text-brand-dark">
-                      {frame.name}
-                    </h3>
-                    <span className="text-xs px-2 py-0.5 rounded-full bg-gray-100 text-brand-muted font-medium">
-                      {frame.styleName}
-                    </span>
-                  </div>
-                  {index === 0 && (
-                    <p className="text-sm text-brand-muted mt-0.5">Frame Foto Polaroid</p>
-                  )}
+                  <h3 className="text-[19px] font-bold text-brand-dark">{frame.name}</h3>
                 </div>
 
                 {/* Selection Checkmark Indicator */}

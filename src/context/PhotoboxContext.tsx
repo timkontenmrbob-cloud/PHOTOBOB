@@ -23,24 +23,25 @@ import { composePhotoboxLayout } from '../services/compositor';
 import { getFramePhotoArea } from '../services/frameLayout';
 import { printerService } from '../services/printer';
 import { wakeLockService } from '../services/wakelock';
+import { combineTwoPhotos } from '../services/camera';
 
 const DEFAULT_FRAMES: FrameItem[] = [
   {
     id: 'frame-1',
-    name: 'Bingkai 1',
+    name: 'Polaroid',
     styleName: 'Polaroid',
     defaultUrl: '/frames/polaroid.png',
   },
   {
     id: 'frame-2',
-    name: 'Bingkai 2',
-    styleName: 'Retro',
+    name: 'Music Player',
+    styleName: 'Music Player',
     defaultUrl: '/frames/frame-2.png',
   },
   {
     id: 'frame-3',
-    name: 'Bingkai 3',
-    styleName: 'Fun',
+    name: 'Instagram',
+    styleName: 'Instagram',
     defaultUrl: '/frames/frame-3.png',
   },
 ];
@@ -62,13 +63,16 @@ interface PhotoboxContextType {
   isComposing: boolean;
   isSleeping: boolean;
   wakeFromSleep: () => void;
+  photoCount: 1 | 2;
+  setPhotoCount: (count: 1 | 2) => void;
+  firstShotReady: boolean;
 
   // Visitor Flow actions
   startVisitorSession: () => void;
   selectFrame: (frameId: string) => void;
   proceedToCamera: () => void;
   backToFrameSelection: () => void;
-  handlePhotoCaptured: (photoBlob: Blob) => Promise<void>;
+  handlePhotoCaptured: (photoBlob: Blob) => Promise<boolean>;
   retakePhoto: () => void;
   printPhoto: () => Promise<void>;
   confirmDesktopPrintSuccess: () => void;
@@ -92,6 +96,8 @@ export const PhotoboxProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [isAdminOpen, setIsAdminOpen] = useState(false);
   const [isComposing, setIsComposing] = useState(false);
   const [isSleeping, setIsSleeping] = useState(false);
+  const [photoCount, setPhotoCount] = useState<1 | 2>(1);
+  const [firstPhotoBlob, setFirstPhotoBlob] = useState<Blob | null>(null);
 
   const [session, setSession] = useState<VisitorSession>(() => ({
     sessionId: generateSessionId(),
@@ -179,6 +185,8 @@ export const PhotoboxProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   // Reset to Welcome Screen
   const resetToWelcome = useCallback(() => {
+    setFirstPhotoBlob(null);
+    setPhotoCount(1);
     if (session.capturedPhotoUrl) URL.revokeObjectURL(session.capturedPhotoUrl);
     if (session.composedPreviewUrl) URL.revokeObjectURL(session.composedPreviewUrl);
 
@@ -241,6 +249,8 @@ export const PhotoboxProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   // 1. Start Visitor Session
   const startVisitorSession = useCallback(() => {
+    setFirstPhotoBlob(null);
+    setPhotoCount(1);
     // Revoke previous URLs
     if (session.capturedPhotoUrl) URL.revokeObjectURL(session.capturedPhotoUrl);
     if (session.composedPreviewUrl) URL.revokeObjectURL(session.composedPreviewUrl);
@@ -276,12 +286,21 @@ export const PhotoboxProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, []);
 
   const backToFrameSelection = useCallback(() => {
+    setFirstPhotoBlob(null);
     setScreen('frame-selection');
   }, []);
 
   // 4. Handle Photo Captured
   const handlePhotoCaptured = useCallback(
     async (photoBlob: Blob) => {
+      if (photoCount === 2) {
+        if (!firstPhotoBlob) {
+          setFirstPhotoBlob(photoBlob);
+          return false;
+        }
+        photoBlob = await combineTwoPhotos(firstPhotoBlob, photoBlob);
+        setFirstPhotoBlob(null);
+      }
       setIsComposing(true);
       const photoUrl = URL.createObjectURL(photoBlob);
       const activeFrame =
@@ -360,12 +379,14 @@ export const PhotoboxProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       } finally {
         setIsComposing(false);
       }
+      return true;
     },
-    [frames, session.selectedFrameId, session.sessionId]
+    [frames, session.selectedFrameId, session.sessionId, photoCount, firstPhotoBlob]
   );
 
   // 5. Retake Photo
   const retakePhoto = useCallback(() => {
+    setFirstPhotoBlob(null);
     shareAttemptRef.current = null;
     if (session.capturedPhotoUrl) URL.revokeObjectURL(session.capturedPhotoUrl);
     setSession((prev) => ({
@@ -541,6 +562,9 @@ export const PhotoboxProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         isComposing,
         isSleeping,
         wakeFromSleep,
+        photoCount,
+        setPhotoCount,
+        firstShotReady: firstPhotoBlob !== null,
         startVisitorSession,
         selectFrame,
         proceedToCamera,

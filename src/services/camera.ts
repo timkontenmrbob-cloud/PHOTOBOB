@@ -81,6 +81,40 @@ export function stopCameraStream(stream: MediaStream | null): void {
   });
 }
 
+/** Join two square captures into one square image for the existing frame layout. */
+export async function combineTwoPhotos(first: Blob, second: Blob): Promise<Blob> {
+  const images = await Promise.all([createImageBitmap(first), createImageBitmap(second)]);
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1080;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Gagal menyiapkan dua foto.');
+
+    images.forEach((image, index) => {
+      const ratio = image.width / image.height;
+      const sourceWidth = ratio > 2 ? image.height * 2 : image.width;
+      const sourceHeight = sourceWidth / 2;
+      ctx.drawImage(
+        image,
+        (image.width - sourceWidth) / 2,
+        (image.height - sourceHeight) / 2,
+        sourceWidth,
+        sourceHeight,
+        0,
+        index * 540,
+        1080,
+        540
+      );
+    });
+
+    return await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Gagal menyimpan dua foto.')), 'image/jpeg', 0.95);
+    });
+  } finally {
+    images.forEach(image => image.close());
+  }
+}
+
 /**
  * Capture a 1:1 square image from the video element,
  * mirrored horizontally to match the selfie preview.

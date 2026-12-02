@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Camera, ArrowLeft, RefreshCw, AlertTriangle } from 'lucide-react';
 import { usePhotobox } from '../context/PhotoboxContext';
 import { Header } from '../components/Header';
+import { getFramePhotoArea } from '../services/frameLayout';
 import {
   requestCameraStream,
   stopCameraStream,
@@ -13,6 +14,8 @@ export const CameraScreen: React.FC = () => {
     selectedFrame,
     handlePhotoCaptured,
     backToFrameSelection,
+    photoCount,
+    firstShotReady,
   } = usePhotobox();
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -77,11 +80,13 @@ export const CameraScreen: React.FC = () => {
       setIsCapturing(true);
       // Capture 1:1 square photo mirrored to match selfie preview
       const photoBlob = await captureSquarePhoto(videoRef.current, 1080);
-      // Stop camera before transitioning
-      stopCameraStream(streamRef.current);
-      streamRef.current = null;
-
-      await handlePhotoCaptured(photoBlob);
+      const completed = await handlePhotoCaptured(photoBlob);
+      if (completed) {
+        stopCameraStream(streamRef.current);
+        streamRef.current = null;
+      } else {
+        setIsCapturing(false);
+      }
     } catch (err) {
       console.error('Error saat mengambil foto:', err);
       setErrorMessage('Gagal mengambil foto. Silakan coba lagi.');
@@ -90,6 +95,7 @@ export const CameraScreen: React.FC = () => {
   };
 
   const frameOverlayUrl = selectedFrame.customDataUrl || selectedFrame.defaultUrl;
+  const photoArea = getFramePhotoArea(selectedFrame.id);
 
   return (
     <div className="min-h-screen flex flex-col bg-white text-brand-dark">
@@ -99,10 +105,10 @@ export const CameraScreen: React.FC = () => {
         {/* Title & Instruction */}
         <div className="text-center mb-3">
           <h1 className="text-2xl sm:text-3xl font-extrabold text-brand-dark tracking-tight mb-1">
-            Siapkan Pose Terbaikmu!
+            {photoCount === 2 ? `Foto ${firstShotReady ? 2 : 1} dari 2` : 'Siapkan Pose Terbaikmu!'}
           </h1>
           <p className="text-[17px] text-brand-muted">
-            Lihat kamera, lalu tekan tombol di bawah.
+            {photoCount === 2 ? 'Pose di tengah area panduan, lalu ambil foto.' : 'Lihat kamera, lalu tekan tombol di bawah.'}
           </p>
         </div>
 
@@ -114,7 +120,8 @@ export const CameraScreen: React.FC = () => {
             playsInline
             muted
             autoPlay
-            className="absolute left-[5.555556%] top-[6.25%] w-[88.888889%] aspect-square object-cover -scale-x-100"
+            style={{ left: `${photoArea.x / 1080 * 100}%`, top: `${photoArea.y / 1440 * 100}%`, width: `${photoArea.size / 1080 * 100}%` }}
+            className="absolute aspect-square object-cover -scale-x-100"
           />
 
           {/* Real-time Selected Frame Overlay */}
@@ -124,6 +131,13 @@ export const CameraScreen: React.FC = () => {
             onLoad={(e) => setSquareFrame(Math.abs(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight - 1) < 0.01)}
             className={`absolute object-contain pointer-events-none z-10 ${squareFrame ? 'left-[5.555556%] top-[6.25%] w-[88.888889%] aspect-square' : 'left-0 w-full inset-y-0 h-full'}`}
           />
+
+          {photoCount === 2 && (
+            <div
+              style={{ left: `${photoArea.x / 1080 * 100}%`, top: `${(photoArea.y + photoArea.size / 4) / 1440 * 100}%`, width: `${photoArea.size / 1080 * 100}%`, height: `${photoArea.size / 2880 * 100}%` }}
+              className="absolute z-10 border-2 border-dashed border-white/80 shadow-[0_0_0_1px_rgba(0,0,0,0.45)] pointer-events-none"
+            />
+          )}
 
           {/* Loading Indicator */}
           {isLoading && (
@@ -184,7 +198,7 @@ export const CameraScreen: React.FC = () => {
                 <span className="block text-sm sm:text-base">TUNJUKKAN POSE TERBAIKMU</span>
                 <span className="block text-lg">({countdown})</span>
               </>
-            ) : 'AMBIL FOTO'}
+            ) : photoCount === 2 ? `AMBIL FOTO ${firstShotReady ? 2 : 1}` : 'AMBIL FOTO'}
           </span>
         </button>
 

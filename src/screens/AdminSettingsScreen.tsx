@@ -1008,7 +1008,7 @@ export const AdminSettingsScreen: React.FC<{ onClose: () => void }> = ({ onClose
                     {/* Details & Actions */}
                     <div className="flex-1 min-w-0">
                       <h4 className="font-bold text-base text-brand-dark">
-                        {frame.name} ({frame.styleName})
+                        {frame.name}
                       </h4>
                       <p className="text-xs text-brand-muted mb-3">
                         Slot #{index + 1} — {frame.isCustom ? 'Aset Kustom Petugas' : 'Template Standar'}

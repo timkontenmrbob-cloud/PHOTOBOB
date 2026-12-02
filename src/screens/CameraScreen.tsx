@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Camera, ArrowLeft, RefreshCw, AlertTriangle } from 'lucide-react';
 import { usePhotobox } from '../context/PhotoboxContext';
 import { Header } from '../components/Header';
-import { getFramePhotoArea } from '../services/frameLayout';
 import {
   requestCameraStream,
   stopCameraStream,
@@ -12,9 +11,8 @@ import {
 export const CameraScreen: React.FC = () => {
   const {
     selectedFrame,
-    session,
     handlePhotoCaptured,
-    backToFrameSelection,
+    resetToWelcome,
   } = usePhotobox();
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -25,7 +23,6 @@ export const CameraScreen: React.FC = () => {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [countdown, setCountdown] = useState<number | null>(null);
   const [isCapturing, setIsCapturing] = useState(false);
-  const twoPhoto = session.photoCount === 2;
 
   // Initialize camera stream
   const initCamera = async () => {
@@ -78,14 +75,13 @@ export const CameraScreen: React.FC = () => {
 
     try {
       setIsCapturing(true);
+      // Capture 1:1 square photo mirrored to match selfie preview
       const photoBlob = await captureSquarePhoto(videoRef.current, 1080);
-      const complete = await handlePhotoCaptured(photoBlob);
-      if (complete) {
-        stopCameraStream(streamRef.current);
-        streamRef.current = null;
-      } else {
-        setIsCapturing(false);
-      }
+      // Stop camera before transitioning
+      stopCameraStream(streamRef.current);
+      streamRef.current = null;
+
+      await handlePhotoCaptured(photoBlob);
     } catch (err) {
       console.error('Error saat mengambil foto:', err);
       setErrorMessage('Gagal mengambil foto. Silakan coba lagi.');
@@ -94,7 +90,6 @@ export const CameraScreen: React.FC = () => {
   };
 
   const frameOverlayUrl = selectedFrame.customDataUrl || selectedFrame.defaultUrl;
-  const singlePhotoArea = getFramePhotoArea(selectedFrame.id);
 
   return (
     <div className="min-h-screen flex flex-col bg-white text-brand-dark">
@@ -104,7 +99,7 @@ export const CameraScreen: React.FC = () => {
         {/* Title & Instruction */}
         <div className="text-center mb-3">
           <h1 className="text-2xl sm:text-3xl font-extrabold text-brand-dark tracking-tight mb-1">
-            {twoPhoto ? `Foto ${session.firstPhotoBlob && !session.secondPhotoBlob ? 2 : 1} dari 2` : 'Siapkan Pose Terbaikmu!'}
+            Siapkan Pose Terbaikmu!
           </h1>
           <p className="text-[17px] text-brand-muted">
             Lihat kamera, lalu tekan tombol di bawah.
@@ -112,26 +107,23 @@ export const CameraScreen: React.FC = () => {
         </div>
 
         {/* Portrait frame around the square selfie */}
-        <div className={`w-full ${twoPhoto ? 'aspect-square' : 'aspect-[3/4]'} max-w-[370px] rounded-2xl overflow-hidden relative bg-white shadow-inner border-2 border-brand-border flex items-center justify-center`}>
+        <div className="w-full aspect-[3/4] max-w-[370px] rounded-2xl overflow-hidden relative bg-white shadow-inner border-2 border-brand-border flex items-center justify-center">
           {/* Camera Video (mirrored for natural selfie view) */}
           <video
             ref={videoRef}
             playsInline
             muted
             autoPlay
-            className={`absolute aspect-square ${twoPhoto ? 'inset-0 w-full' : ''} object-cover -scale-x-100`}
-            style={twoPhoto
-              ? undefined
-              : { left: `${singlePhotoArea.x / 1080 * 100}%`, top: `${singlePhotoArea.y / 1440 * 100}%`, width: `${singlePhotoArea.size / 1080 * 100}%` }}
+            className="absolute left-[5.555556%] top-[6.25%] w-[88.888889%] aspect-square object-cover -scale-x-100"
           />
 
           {/* Real-time Selected Frame Overlay */}
-          {!twoPhoto && <img
+          <img
             src={frameOverlayUrl}
             alt="Frame Overlay"
             onLoad={(e) => setSquareFrame(Math.abs(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight - 1) < 0.01)}
             className={`absolute object-contain pointer-events-none z-10 ${squareFrame ? 'left-[5.555556%] top-[6.25%] w-[88.888889%] aspect-square' : 'left-0 w-full inset-y-0 h-full'}`}
-          />}
+          />
 
           {/* Loading Indicator */}
           {isLoading && (
@@ -192,20 +184,20 @@ export const CameraScreen: React.FC = () => {
                 <span className="block text-sm sm:text-base">TUNJUKKAN POSE TERBAIKMU</span>
                 <span className="block text-lg">({countdown})</span>
               </>
-            ) : twoPhoto ? `AMBIL FOTO ${session.firstPhotoBlob && !session.secondPhotoBlob ? '2' : '1'}` : 'AMBIL FOTO'}
+            ) : 'AMBIL FOTO'}
           </span>
         </button>
 
         <button
           onClick={() => {
             stopCameraStream(streamRef.current);
-            backToFrameSelection();
+            resetToWelcome();
           }}
           disabled={countdown !== null || isCapturing}
           className="w-full h-[50px] bg-white hover:bg-gray-50 active:bg-gray-100 text-brand-muted font-semibold text-[17px] rounded-xl flex items-center justify-center gap-2 transition-colors border border-transparent"
         >
           <ArrowLeft className="w-5 h-5" />
-          <span>Ganti Bingkai</span>
+          <span>Kembali ke Awal</span>
         </button>
       </footer>
     </div>

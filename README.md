@@ -26,9 +26,8 @@ Dilengkapi antarmuka pengunjung yang bersih, modern, ramah lansia, dan sepenuhny
   - Dominan putih bersih (80%), aksen biru `#1769E0` (17%), merah `#D83B45` (3% hanya untuk peringatan/error).
   - Target sentuh besar (tinggi tombol min. 60px), teks terbaca jelas (min. 18px), tanpa animasi berlebihan.
   - Ramah bagi pengguna lansia maupun pengunjung awam tanpa bantuan teknis.
-- **Tiga Pilihan Bingkai (Dapat Diganti Admin)**:
-  - *Polaroid*, *Music Player*, dan *Instagram*.
-  - Mode dua foto mempertahankan kedua jepretan utuh 1:1, lalu memperkecil masing-masing ke 600 × 600 agar panjang cetak tetap sama. Template kustom: PNG transparan 1080 × 1440 px; foto di (240, 0) dan (240, 600); footer Y 1200–1440.
+- **Bingkai Foto (Dapat Diganti Admin)**:
+  - Pengunjung langsung memakai *Polaroid* (Frame 1). *Music Player* dan *Instagram* tetap tersimpan di Admin untuk diaktifkan nanti.
   - Admin dapat mengunggah file PNG kustom 1080 × 1440 yang tersimpan di IndexedDB ponsel/laptop.
 - **Komposisi Struk Vertikal & Optimasi Thermal**:
   - Layout vertikal: Header ➔ Foto 1:1 + Bingkai ➔ Footer (tanggal & kode sesi) ➔ Bottom feed.

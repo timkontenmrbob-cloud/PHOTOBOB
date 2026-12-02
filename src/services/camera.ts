@@ -1,5 +1,3 @@
-import { TWO_PHOTO_LAYOUT } from './frameLayout';
-
 export interface CameraStreamResult {
   stream: MediaStream;
   track: MediaStreamTrack;
@@ -88,7 +86,7 @@ export function stopCameraStream(stream: MediaStream | null): void {
  * mirrored horizontally to match the selfie preview.
  * Output size is typically 1080x1080 for crisp composition.
  */
-function captureCroppedPhoto(video: HTMLVideoElement, outputWidth: number, outputHeight: number): Promise<Blob> {
+export function captureSquarePhoto(video: HTMLVideoElement, outputDimension = 1080): Promise<Blob> {
   return new Promise((resolve, reject) => {
     try {
       const videoWidth = video.videoWidth;
@@ -99,15 +97,14 @@ function captureCroppedPhoto(video: HTMLVideoElement, outputWidth: number, outpu
         return;
       }
 
-      const targetRatio = outputWidth / outputHeight;
-      const cropWidth = Math.min(videoWidth, videoHeight * targetRatio);
-      const cropHeight = cropWidth / targetRatio;
-      const startX = (videoWidth - cropWidth) / 2;
-      const startY = (videoHeight - cropHeight) / 2;
+      // Calculate 1:1 center crop
+      const minSide = Math.min(videoWidth, videoHeight);
+      const startX = (videoWidth - minSide) / 2;
+      const startY = (videoHeight - minSide) / 2;
 
       const canvas = document.createElement('canvas');
-      canvas.width = outputWidth;
-      canvas.height = outputHeight;
+      canvas.width = outputDimension;
+      canvas.height = outputDimension;
       const ctx = canvas.getContext('2d');
 
       if (!ctx) {
@@ -116,7 +113,7 @@ function captureCroppedPhoto(video: HTMLVideoElement, outputWidth: number, outpu
       }
 
       // Mirror horizontally to match selfie preview
-      ctx.translate(outputWidth, 0);
+      ctx.translate(outputDimension, 0);
       ctx.scale(-1, 1);
 
       // Draw the cropped center square
@@ -124,12 +121,12 @@ function captureCroppedPhoto(video: HTMLVideoElement, outputWidth: number, outpu
         video,
         startX,
         startY,
-        cropWidth,
-        cropHeight,
+        minSide,
+        minSide,
         0,
         0,
-        outputWidth,
-        outputHeight
+        outputDimension,
+        outputDimension
       );
 
       canvas.toBlob(
@@ -147,30 +144,4 @@ function captureCroppedPhoto(video: HTMLVideoElement, outputWidth: number, outpu
       reject(err);
     }
   });
-}
-export function captureSquarePhoto(video: HTMLVideoElement, outputDimension = 1080): Promise<Blob> {
-  return captureCroppedPhoto(video, outputDimension, outputDimension);
-}
-
-/** Scale both complete square captures into the shorter two-photo layout. */
-export async function combineTwoPhotos(first: Blob, second: Blob): Promise<Blob> {
-  const images = await Promise.all([createImageBitmap(first), createImageBitmap(second)]);
-  try {
-    const canvas = document.createElement('canvas');
-    canvas.width = TWO_PHOTO_LAYOUT.width;
-    canvas.height = TWO_PHOTO_LAYOUT.height;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('Gagal menyiapkan kanvas dua foto.');
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    images.forEach((image, index) => {
-      const area = TWO_PHOTO_LAYOUT.areas[index];
-      ctx.drawImage(image, area.x, area.y, area.width, area.height);
-    });
-    return await new Promise<Blob>((resolve, reject) => {
-      canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Gagal menyimpan dua foto.')), 'image/jpeg', 0.95);
-    });
-  } finally {
-    images.forEach(image => image.close());
-  }
 }

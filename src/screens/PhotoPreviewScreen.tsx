@@ -1,9 +1,8 @@
 import { PhotoSharePanel } from '../components/PhotoSharePanel';
 import React from 'react';
-import { Printer, RotateCcw, RefreshCw, X } from 'lucide-react';
+import { Printer, RotateCcw, RefreshCw } from 'lucide-react';
 import { usePhotobox } from '../context/PhotoboxContext';
 import { Header } from '../components/Header';
-import { TWO_PHOTO_LAYOUT } from '../services/frameLayout';
 
 export const PhotoPreviewScreen: React.FC = () => {
   const {
@@ -11,11 +10,9 @@ export const PhotoPreviewScreen: React.FC = () => {
     isComposing,
     printPhoto,
     retakePhoto,
-    removeTwoPhoto,
   } = usePhotobox();
 
   const previewSrc = session.composedPreviewUrl || session.capturedPhotoUrl;
-  const twoPhoto = session.photoCount === 2;
 
   return (
     <div className="min-h-screen flex flex-col bg-white text-brand-dark">
@@ -33,8 +30,8 @@ export const PhotoPreviewScreen: React.FC = () => {
         </div>
 
         {/* Receipt Container Preview */}
-        <div className={`w-full ${twoPhoto ? 'max-w-[360px]' : 'max-w-[320px]'} flex flex-col items-center`}>
-          <div className={`w-full bg-white overflow-hidden relative transition-all ${twoPhoto ? '' : 'rounded-2xl shadow-md border-2 border-brand-border p-3'}`}>
+        <div className="w-full max-w-[320px] flex flex-col items-center">
+          <div className="w-full bg-white rounded-2xl shadow-md border-2 border-brand-border p-3 overflow-hidden relative transition-all">
             {isComposing || !session.composedPrintBase64 ? (
               <div className="min-h-[260px] aspect-[3/4] w-full flex flex-col items-center justify-center gap-3 bg-brand-blue-light/50 rounded-xl">
                 <RefreshCw className="w-10 h-10 text-brand-blue animate-spin" />
@@ -43,22 +40,14 @@ export const PhotoPreviewScreen: React.FC = () => {
             ) : (
               <div className="w-full flex flex-col items-center">
                 {/* Simulated thermal receipt paper border */}
-                <div className={`w-full bg-[#FCFCFD] overflow-hidden relative flex items-center justify-center ${twoPhoto ? '' : 'rounded-lg border border-gray-200 shadow-inner'}`}>
+                <div className="w-full bg-[#FCFCFD] rounded-lg border border-gray-200 overflow-hidden shadow-inner flex items-center justify-center">
                   {previewSrc && (
                     <img
                       src={previewSrc}
                       alt="Hasil Foto Photobox"
-                      className={`w-full h-auto block mx-auto ${twoPhoto ? '' : 'max-h-[420px] object-contain'}`}
+                      className="w-full h-auto max-h-[420px] object-contain block mx-auto"
                     />
                   )}
-                  {twoPhoto && session.composedPreviewUrl && TWO_PHOTO_LAYOUT.areas.map((area, index) => (
-                    <button key={index} type="button" onClick={() => removeTwoPhoto(index as 0 | 1)}
-                      aria-label={`Hapus foto ${index + 1} dan ambil ulang`}
-                      style={{ top: `${(area.y + 12) / TWO_PHOTO_LAYOUT.height * 100}%`, right: `${(TWO_PHOTO_LAYOUT.width - area.x - area.width) / TWO_PHOTO_LAYOUT.width * 100}%` }}
-                      className="absolute z-10 flex h-10 w-10 items-center justify-center rounded-full bg-black/75 text-white">
-                      <X className="h-6 w-6" />
-                    </button>
-                  ))}
                 </div>
               </div>
             )}
@@ -90,7 +79,7 @@ export const PhotoPreviewScreen: React.FC = () => {
           className="w-full h-[60px] bg-white hover:bg-gray-50 active:bg-gray-100 text-brand-dark font-semibold text-[18px] rounded-2xl flex items-center justify-center gap-3 transition-colors border-2 border-brand-border shadow-sm"
         >
           <RotateCcw className="w-5 h-5 text-brand-muted" />
-          <span>{twoPhoto ? 'ULANG DUA FOTO' : 'FOTO LAGI'}</span>
+          <span>FOTO LAGI</span>
         </button>
       </footer>
     </div>

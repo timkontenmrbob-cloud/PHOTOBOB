@@ -1,5 +1,5 @@
 import { AdminSettings } from '../types';
-import { getFramePhotoArea, TWO_PHOTO_FRAME_ID, TWO_PHOTO_LAYOUT } from './frameLayout';
+import { getFramePhotoArea } from './frameLayout';
 import { applyPrintCalibration, calibratePixels, liftPhotoShadows, NEUTRAL_CALIBRATION, smoothPhotoPixels } from './printCalibration';
 
 export interface ComposeOptions {
@@ -104,19 +104,18 @@ export async function composePhotoboxLayout(options: ComposeOptions): Promise<Co
   const layoutScale = fullResolution ? 1080 / 576 : 1;
 
   // User requirement: HAPUS FOOTER DAN HEADER BIAR OTOMATIS HEMAT KERTAS
-  const isTwoPhoto = options.frameId === TWO_PHOTO_FRAME_ID;
-  const showHeader = !isTwoPhoto && settings.showHeader === true;
-  const showFooter = !isTwoPhoto && settings.showFooter === true;
+  const showHeader = settings.showHeader === true;
+  const showFooter = settings.showFooter === true;
 
   const headerHeight = showHeader ? (settings.headerHeight || 40) * layoutScale : 0;
   const footerHeight = showFooter ? (settings.footerHeight || 70) * layoutScale : 0;
 
   // Digital files keep the exact design coordinates; print margins apply only to paper.
   const area = getFramePhotoArea(options.frameId);
-  const marginX = fullResolution || isTwoPhoto ? 0 : Math.min(Math.floor(printWidth / 4), Math.max(0, (settings.marginHorizontal ?? 16) * layoutScale));
+  const marginX = fullResolution ? 0 : Math.min(Math.floor(printWidth / 4), Math.max(0, (settings.marginHorizontal ?? 16) * layoutScale));
   const frameWidth = printWidth - marginX * 2;
-  const frameHeight = Math.round(frameWidth * (isTwoPhoto ? TWO_PHOTO_LAYOUT.height / TWO_PHOTO_LAYOUT.width : 4 / 3));
-  const layoutHeight = Math.round(printWidth * (isTwoPhoto ? TWO_PHOTO_LAYOUT.height / TWO_PHOTO_LAYOUT.width : 4 / 3));
+  const frameHeight = Math.round(frameWidth * 4 / 3);
+  const layoutHeight = Math.round(printWidth * 4 / 3);
   const frameY = headerHeight + Math.round((layoutHeight - frameHeight) / 2);
   const photoSize = frameWidth * area.size / 1080;
   const photoX = marginX + frameWidth * area.x / 1080;
@@ -173,17 +172,11 @@ export async function composePhotoboxLayout(options: ComposeOptions): Promise<Co
   const pMin = Math.min(pW, pH);
   const pX = Math.round((pW - pMin) / 2);
   const pY = Math.round((pH - pMin) / 2);
-  if (isTwoPhoto) {
-    ctx.drawImage(photoImg, marginX, frameY, frameWidth, frameHeight);
-  } else {
-    ctx.drawImage(photoImg, pX, pY, pMin, pMin, photoX, photoY, photoSize, photoSize);
-  }
+  ctx.drawImage(photoImg, pX, pY, pMin, pMin, photoX, photoY, photoSize, photoSize);
   const shadowLift = settings.printCalibration?.shadowLift || 0;
-  const photoBounds = (isTwoPhoto
-    ? TWO_PHOTO_LAYOUT.areas.map(item => ({ x: Math.round(marginX + frameWidth * item.x / 1080), y: Math.round(frameY + frameHeight * item.y / TWO_PHOTO_LAYOUT.height), width: Math.round(frameWidth * item.width / 1080), height: Math.round(frameWidth * item.height / 1080) }))
-    : [{ x: Math.round(photoX), y: Math.round(photoY), width: Math.round(photoSize), height: Math.round(photoSize) }]);
+  const photoBounds = { x: Math.round(photoX), y: Math.round(photoY), size: Math.round(photoSize) };
   const sourcePhotoPixels = !options.digital && settings.printOriginalPhoto === false && shadowLift > 0
-    ? photoBounds.map(bounds => ({ bounds, pixels: ctx.getImageData(bounds.x, bounds.y, bounds.width, bounds.height) }))
+    ? ctx.getImageData(photoBounds.x, photoBounds.y, photoBounds.size, photoBounds.size)
     : null;
 
   // 4. Fit the frame without stretching. Existing square frames still align with the photo.
@@ -258,11 +251,9 @@ export async function composePhotoboxLayout(options: ComposeOptions): Promise<Co
     const printCtx = printSource.getContext('2d', { willReadFrequently: true });
     if (!printCtx) throw new Error('Gagal menyiapkan gambar cetak.');
     printCtx.drawImage(canvas, 0, 0);
-    sourcePhotoPixels.forEach(({ bounds, pixels }) => {
-      smoothPhotoPixels(pixels.data, bounds.width, bounds.height);
-      liftPhotoShadows(pixels.data, shadowLift);
-      printCtx.putImageData(pixels, bounds.x, bounds.y);
-    });
+    smoothPhotoPixels(sourcePhotoPixels.data, photoBounds.size, photoBounds.size);
+    liftPhotoShadows(sourcePhotoPixels.data, shadowLift);
+    printCtx.putImageData(sourcePhotoPixels, photoBounds.x, photoBounds.y);
     drawFrame(printCtx);
   }
   const printCanvas = applyPrintCalibration(printSource, settings);

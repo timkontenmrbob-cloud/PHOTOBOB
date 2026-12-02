@@ -28,8 +28,8 @@ test('two complete square captures occupy separate slots in the long frame', asy
   });
   const result = await cameraExports.combineTwoPhotos(new Blob(['first']), new Blob(['second']));
   assert.equal(result.type, 'image/jpeg');
-  assert.deepEqual([canvas.width, canvas.height], [1080, 1920]);
-  assert.deepEqual(Array.from(draws[0].slice(1)), [120, 90, 840, 840]);
-  assert.deepEqual(Array.from(draws[1].slice(1)), [120, 990, 840, 840]);
+  assert.deepEqual([canvas.width, canvas.height], [1080, 2400]);
+  assert.deepEqual(Array.from(draws[0].slice(1)), [0, 0, 1080, 1080]);
+  assert.deepEqual(Array.from(draws[1].slice(1)), [0, 1080, 1080, 1080]);
   assert.equal(closed, 2);
 });

@@ -104,15 +104,15 @@ export async function composePhotoboxLayout(options: ComposeOptions): Promise<Co
   const layoutScale = fullResolution ? 1080 / 576 : 1;
 
   // User requirement: HAPUS FOOTER DAN HEADER BIAR OTOMATIS HEMAT KERTAS
-  const showHeader = settings.showHeader === true;
-  const showFooter = settings.showFooter === true;
+  const isTwoPhoto = options.frameId === TWO_PHOTO_FRAME_ID;
+  const showHeader = !isTwoPhoto && settings.showHeader === true;
+  const showFooter = !isTwoPhoto && settings.showFooter === true;
 
   const headerHeight = showHeader ? (settings.headerHeight || 40) * layoutScale : 0;
   const footerHeight = showFooter ? (settings.footerHeight || 70) * layoutScale : 0;
 
   // Digital files keep the exact design coordinates; print margins apply only to paper.
   const area = getFramePhotoArea(options.frameId);
-  const isTwoPhoto = options.frameId === TWO_PHOTO_FRAME_ID;
   const marginX = fullResolution ? 0 : Math.min(Math.floor(printWidth / 4), Math.max(0, (settings.marginHorizontal ?? 16) * layoutScale));
   const frameWidth = printWidth - marginX * 2;
   const frameHeight = Math.round(frameWidth * (isTwoPhoto ? TWO_PHOTO_LAYOUT.height / TWO_PHOTO_LAYOUT.width : 4 / 3));
@@ -180,7 +180,7 @@ export async function composePhotoboxLayout(options: ComposeOptions): Promise<Co
   }
   const shadowLift = settings.printCalibration?.shadowLift || 0;
   const photoBounds = (isTwoPhoto
-    ? TWO_PHOTO_LAYOUT.areas.map(item => ({ x: Math.round(marginX + frameWidth * item.x / 1080), y: Math.round(frameY + frameHeight * item.y / 1920), size: Math.round(frameWidth * item.size / 1080) }))
+    ? TWO_PHOTO_LAYOUT.areas.map(item => ({ x: Math.round(marginX + frameWidth * item.x / 1080), y: Math.round(frameY + frameHeight * item.y / TWO_PHOTO_LAYOUT.height), size: Math.round(frameWidth * item.size / 1080) }))
     : [{ x: Math.round(photoX), y: Math.round(photoY), size: Math.round(photoSize) }]);
   const sourcePhotoPixels = !options.digital && settings.printOriginalPhoto === false && shadowLift > 0
     ? photoBounds.map(bounds => ({ bounds, pixels: ctx.getImageData(bounds.x, bounds.y, bounds.size, bounds.size) }))

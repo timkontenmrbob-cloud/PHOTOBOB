@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Camera, ArrowLeft, RefreshCw, AlertTriangle } from 'lucide-react';
+import { Camera, ArrowLeft, RefreshCw, AlertTriangle, X, ArrowRight } from 'lucide-react';
 import { usePhotobox } from '../context/PhotoboxContext';
 import { Header } from '../components/Header';
-import { getFramePhotoArea, TWO_PHOTO_LAYOUT } from '../services/frameLayout';
+import { getFramePhotoArea } from '../services/frameLayout';
 import {
   requestCameraStream,
   stopCameraStream,
@@ -14,6 +14,8 @@ export const CameraScreen: React.FC = () => {
     selectedFrame,
     session,
     handlePhotoCaptured,
+    removeTwoPhoto,
+    finishTwoPhotos,
     backToFrameSelection,
   } = usePhotobox();
 
@@ -25,6 +27,9 @@ export const CameraScreen: React.FC = () => {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [countdown, setCountdown] = useState<number | null>(null);
   const [isCapturing, setIsCapturing] = useState(false);
+  const [isFinishing, setIsFinishing] = useState(false);
+  const twoPhoto = session.photoCount === 2;
+  const reviewing = twoPhoto && Boolean(session.firstPhotoBlob && session.secondPhotoBlob);
 
   // Initialize camera stream
   const initCamera = async () => {
@@ -46,6 +51,7 @@ export const CameraScreen: React.FC = () => {
   };
 
   useEffect(() => {
+    if (reviewing) return;
     initCamera();
 
     return () => {
@@ -53,7 +59,7 @@ export const CameraScreen: React.FC = () => {
       stopCameraStream(streamRef.current);
       streamRef.current = null;
     };
-  }, []);
+  }, [reviewing]);
 
   // Handle Capture with 3-second countdown
   const handleStartCapture = () => {
@@ -80,7 +86,7 @@ export const CameraScreen: React.FC = () => {
       // Capture 1:1 square photo mirrored to match selfie preview
       const photoBlob = await captureSquarePhoto(videoRef.current, 1080);
       const complete = await handlePhotoCaptured(photoBlob);
-      if (complete) {
+      if (complete && !twoPhoto) {
         stopCameraStream(streamRef.current);
         streamRef.current = null;
       } else {
@@ -94,9 +100,18 @@ export const CameraScreen: React.FC = () => {
   };
 
   const frameOverlayUrl = selectedFrame.customDataUrl || selectedFrame.defaultUrl;
-  const twoPhoto = session.photoCount === 2;
-  const activeArea = TWO_PHOTO_LAYOUT.areas[session.firstPhotoBlob ? 1 : 0];
   const singlePhotoArea = getFramePhotoArea(selectedFrame.id);
+
+  const confirmTwoPhotos = async () => {
+    setIsFinishing(true);
+    try {
+      await finishTwoPhotos();
+    } catch (error) {
+      console.error('Gagal menggabungkan dua foto:', error);
+      setErrorMessage('Gagal menyiapkan dua foto. Coba lagi.');
+      setIsFinishing(false);
+    }
+  };
 
   return (
     <div className="min-h-screen flex flex-col bg-white text-brand-dark">
@@ -106,37 +121,47 @@ export const CameraScreen: React.FC = () => {
         {/* Title & Instruction */}
         <div className="text-center mb-3">
           <h1 className="text-2xl sm:text-3xl font-extrabold text-brand-dark tracking-tight mb-1">
-            {twoPhoto ? `Foto ${session.firstPhotoBlob ? 2 : 1} dari 2` : 'Siapkan Pose Terbaikmu!'}
+            {reviewing ? 'Pilih Foto Terbaikmu' : twoPhoto ? `Foto ${session.firstPhotoBlob && !session.secondPhotoBlob ? 2 : 1} dari 2` : 'Siapkan Pose Terbaikmu!'}
           </h1>
           <p className="text-[17px] text-brand-muted">
-            Lihat kamera, lalu tekan tombol di bawah.
+            {reviewing ? 'Ketuk × pada foto yang ingin diambil ulang.' : 'Lihat kamera, lalu tekan tombol di bawah.'}
           </p>
         </div>
 
         {/* Portrait frame around the square selfie */}
-        <div className={`w-full ${twoPhoto ? 'aspect-[9/16] max-w-[310px]' : 'aspect-[3/4] max-w-[370px]'} rounded-2xl overflow-hidden relative bg-white shadow-inner border-2 border-brand-border flex items-center justify-center`}>
-          {twoPhoto && session.firstPhotoUrl && (
-            <img src={session.firstPhotoUrl} alt="Foto pertama" className="absolute object-cover" style={{ left: `${activeArea.x / 1080 * 100}%`, top: `${TWO_PHOTO_LAYOUT.areas[0].y / 1920 * 100}%`, width: `${activeArea.size / 1080 * 100}%`, height: `${activeArea.size / 1920 * 100}%` }} />
-          )}
+        {reviewing ? (
+          <div className="w-full max-w-[290px] overflow-hidden rounded-2xl bg-white shadow-inner">
+            {[session.firstPhotoUrl, session.secondPhotoUrl].map((url, index) => (
+              <div key={index} className="relative aspect-square">
+                <img src={url || ''} alt={`Foto ${index + 1}`} className="w-full h-full object-cover" />
+                <button type="button" onClick={() => removeTwoPhoto(index as 0 | 1)} aria-label={`Hapus foto ${index + 1} dan ambil ulang`}
+                  className="absolute right-3 top-3 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-black/75 text-white">
+                  <X className="h-6 w-6" />
+                </button>
+              </div>
+            ))}
+          </div>
+        ) : (
+        <div className={`w-full ${twoPhoto ? 'aspect-square max-w-[370px]' : 'aspect-[3/4] max-w-[370px]'} rounded-2xl overflow-hidden relative bg-white shadow-inner border-2 border-brand-border flex items-center justify-center`}>
           {/* Camera Video (mirrored for natural selfie view) */}
           <video
             ref={videoRef}
             playsInline
             muted
             autoPlay
-            className="absolute aspect-square object-cover -scale-x-100"
+            className={`absolute aspect-square object-cover -scale-x-100 ${twoPhoto ? 'inset-0 w-full' : ''}`}
             style={twoPhoto
-              ? { left: `${activeArea.x / 1080 * 100}%`, top: `${activeArea.y / 1920 * 100}%`, width: `${activeArea.size / 1080 * 100}%` }
+              ? undefined
               : { left: `${singlePhotoArea.x / 1080 * 100}%`, top: `${singlePhotoArea.y / 1440 * 100}%`, width: `${singlePhotoArea.size / 1080 * 100}%` }}
           />
 
           {/* Real-time Selected Frame Overlay */}
-          <img
+          {!twoPhoto && <img
             src={frameOverlayUrl}
             alt="Frame Overlay"
             onLoad={(e) => setSquareFrame(Math.abs(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight - 1) < 0.01)}
-            className={`absolute object-contain pointer-events-none z-10 ${!twoPhoto && squareFrame ? 'left-[5.555556%] top-[6.25%] w-[88.888889%] aspect-square' : 'left-0 w-full inset-y-0 h-full'}`}
-          />
+            className={`absolute object-contain pointer-events-none z-10 ${squareFrame ? 'left-[5.555556%] top-[6.25%] w-[88.888889%] aspect-square' : 'left-0 w-full inset-y-0 h-full'}`}
+          />}
 
           {/* Loading Indicator */}
           {isLoading && (
@@ -176,16 +201,21 @@ export const CameraScreen: React.FC = () => {
             <div className="absolute inset-0 bg-white z-40 animate-pulse pointer-events-none" />
           )}
         </div>
+        )}
 
         {/* Small hint */}
         <p className="text-sm text-brand-muted mt-2 text-center">
-          Frame: <span className="font-semibold text-brand-dark">{selectedFrame.name}</span>
+          {reviewing ? 'Dua foto akan digabung tanpa garis pemisah.' : <>Frame: <span className="font-semibold text-brand-dark">{selectedFrame.name}</span></>}
         </p>
+        {reviewing && errorMessage && <p role="alert" className="text-sm text-brand-red text-center">{errorMessage}</p>}
       </main>
 
       {/* Bottom Sticky Action Area */}
       <footer className="w-full p-6 pb-8 bg-white border-t border-brand-border max-w-md mx-auto flex flex-col gap-3">
-        <button
+        {reviewing ? <button type="button" onClick={confirmTwoPhotos} disabled={isFinishing}
+          className="w-full h-[64px] bg-brand-blue disabled:opacity-50 text-white font-semibold text-[20px] rounded-2xl flex items-center justify-center gap-3">
+          {isFinishing ? 'MENYIAPKAN FOTO...' : 'LANJUT KE PRATINJAU'} <ArrowRight className="w-6 h-6" />
+        </button> : <button
           onClick={handleStartCapture}
           disabled={isLoading || countdown !== null || isCapturing || !!errorMessage}
           className="w-full h-[64px] bg-brand-blue hover:bg-brand-blue-hover active:scale-[0.98] disabled:opacity-50 text-white font-semibold text-[20px] rounded-2xl flex items-center justify-center gap-3 transition-all duration-150 shadow-sm"
@@ -197,16 +227,16 @@ export const CameraScreen: React.FC = () => {
                 <span className="block text-sm sm:text-base">TUNJUKKAN POSE TERBAIKMU</span>
                 <span className="block text-lg">({countdown})</span>
               </>
-            ) : twoPhoto ? `AMBIL FOTO ${session.firstPhotoBlob ? '2' : '1'}` : 'AMBIL FOTO'}
+            ) : twoPhoto ? `AMBIL FOTO ${session.firstPhotoBlob && !session.secondPhotoBlob ? '2' : '1'}` : 'AMBIL FOTO'}
           </span>
-        </button>
+        </button>}
 
         <button
           onClick={() => {
             stopCameraStream(streamRef.current);
             backToFrameSelection();
           }}
-          disabled={countdown !== null || isCapturing}
+          disabled={countdown !== null || isCapturing || isFinishing}
           className="w-full h-[50px] bg-white hover:bg-gray-50 active:bg-gray-100 text-brand-muted font-semibold text-[17px] rounded-xl flex items-center justify-center gap-2 transition-colors border border-transparent"
         >
           <ArrowLeft className="w-5 h-5" />

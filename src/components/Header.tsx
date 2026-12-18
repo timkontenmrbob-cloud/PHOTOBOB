@@ -43,7 +43,7 @@ export const Header: React.FC<HeaderProps> = ({ showTitle = true }) => {
           title="Tahan 5 detik untuk Pengaturan Petugas"
         >
           <span className="text-xl font-extrabold tracking-wider text-brand-dark uppercase">
-            {settings.appTitle || 'PHOTOBOX'}
+            {settings.appTitle || 'PHOTOBOB'}
           </span>
           {pressProgress > 0 && (
             <div className="absolute -bottom-1 left-0 right-0 h-1 bg-brand-border rounded-full overflow-hidden">

@@ -30,7 +30,7 @@ function applyXS80BTPreset(settings: AdminSettings): AdminSettings {
 export const DEFAULT_SETTINGS: AdminSettings = {
   printOriginalPhoto: !mobileDefault,
   printCalibration: mobileDefault ? { ...XS80BT_CALIBRATION } : undefined,
-  appTitle: 'PHOTOBOX',
+  appTitle: 'PHOTOBOB',
   showHeader: false, // Default false: completely remove header to save paper
   showFooter: false, // Default false: completely remove footer to save paper
   headerText: 'PHOTOBOX MEMORY',
@@ -183,6 +183,7 @@ export function loadSettings(): AdminSettings {
     return migrateXS80BTShadows(migrateXS80BTPreset(migratePhotoCalibration({
       ...DEFAULT_SETTINGS,
       ...parsed,
+      appTitle: !parsed.appTitle || parsed.appTitle === 'PHOTOBOX' ? 'PHOTOBOB' : parsed.appTitle,
       showHeader,
       showFooter,
       headerHeight: showHeader ? (parsed.headerHeight || 40) : 0,

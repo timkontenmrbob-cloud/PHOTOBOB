@@ -23,6 +23,7 @@ import { composePhotoboxLayout } from '../services/compositor';
 import { getFramePhotoArea } from '../services/frameLayout';
 import { printerService } from '../services/printer';
 import { wakeLockService } from '../services/wakelock';
+import { enterKioskFullscreen } from '../services/fullscreen';
 
 const DEFAULT_FRAMES: FrameItem[] = [
   {
@@ -119,7 +120,10 @@ export const PhotoboxProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     wakeLockService.setEnabled(settings.enableWakeLock && !isSleeping);
   }, [settings.enableWakeLock, isSleeping]);
 
-  const wakeFromSleep = useCallback(() => setIsSleeping(false), []);
+  const wakeFromSleep = useCallback(() => {
+    enterKioskFullscreen();
+    setIsSleeping(false);
+  }, []);
 
   useEffect(() => {
     if (screen !== 'welcome' || isAdminOpen || isSleeping) return;
@@ -241,6 +245,7 @@ export const PhotoboxProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   // 1. Start Visitor Session
   const startVisitorSession = useCallback(() => {
+    enterKioskFullscreen();
     // Revoke previous URLs
     if (session.capturedPhotoUrl) URL.revokeObjectURL(session.capturedPhotoUrl);
     if (session.composedPreviewUrl) URL.revokeObjectURL(session.composedPreviewUrl);

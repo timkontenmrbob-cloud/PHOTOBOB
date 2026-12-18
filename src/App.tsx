@@ -9,6 +9,7 @@ import { PrintingScreen } from './screens/PrintingScreen';
 import { SuccessScreen } from './screens/SuccessScreen';
 import { AdminPinModal } from './components/AdminPinModal';
 import { AdminSettingsScreen } from './screens/AdminSettingsScreen';
+import { enterKioskFullscreen } from './services/fullscreen';
 
 const PhotoboxMain: React.FC = () => {
   const { screen, isAdminOpen, closeAdmin, isSleeping, wakeFromSleep } = usePhotobox();
@@ -37,7 +38,12 @@ const PhotoboxMain: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col justify-center items-center">
+    <div
+      onClick={() => {
+        if (!isAdminAuthenticated) enterKioskFullscreen();
+      }}
+      className="min-h-screen bg-gray-50 flex flex-col justify-center items-center"
+    >
       {/* Mobile container - optimized for Samsung Galaxy A35 portrait */}
       <div className="w-full max-w-[430px] min-h-screen bg-white shadow-xl flex flex-col relative overflow-hidden">
         {screen === 'welcome' && <WelcomeScreen />}

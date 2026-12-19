@@ -454,7 +454,7 @@ export const PhotoboxProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         }));
         setScreen('print-confirm');
       } else {
-        // Direct confirmed print (Android Cleanter)
+        // Only adapters with physical print confirmation may finish immediately.
         setSession((prev) => ({
           ...prev,
           hasPrinted: true,

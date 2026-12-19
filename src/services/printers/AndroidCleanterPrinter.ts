@@ -74,6 +74,7 @@ export class AndroidCleanterPrinter implements PrinterAdapter {
       await new Promise((res) => setTimeout(res, 2000));
       return {
         success: true,
+        needsConfirmation: true,
         jobId: `mock-${Date.now()}`,
         isMock: true,
       };
@@ -118,8 +119,18 @@ export class AndroidCleanterPrinter implements PrinterAdapter {
 
       if (response.status === 200) {
         const result = (await response.json()) as CleanterPrintResponse;
+        if (result.status !== 'queued' && result.status !== 'printed') {
+          return {
+            success: false,
+            errorMessage: 'Status cetak dari Cleanter tidak dikenal.',
+            errorFix: 'Periksa status pekerjaan cetak di aplikasi Cleanter.',
+          };
+        }
+        // Cleanter can acknowledge a queued job before any paper comes out.
+        // Even "printed" is a bridge report, not physical output confirmation.
         return {
           success: true,
+          needsConfirmation: true,
           jobId: result.jobId,
         };
       }

@@ -148,7 +148,7 @@ export interface CleanterErrorResponse {
 
 export interface PrintResult {
   success: boolean;
-  needsConfirmation?: boolean; // For windows-usb where browser print dialog opened and needs confirmation
+  needsConfirmation?: boolean; // Bridge or driver accepted the job; physical output still needs confirmation
   jobId?: string;
   errorMessage?: string;
   errorFix?: string;

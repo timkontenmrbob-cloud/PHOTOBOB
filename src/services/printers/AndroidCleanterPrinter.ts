@@ -4,6 +4,7 @@ import {
   CleanterPrintRequest,
   CleanterPrintResponse,
   CleanterErrorResponse,
+  CleanterBlock,
   PrinterAdapter,
   PrintJobParams,
   PrintResult,
@@ -12,6 +13,40 @@ import {
 export class AndroidCleanterPrinter implements PrinterAdapter {
   readonly id = 'android-bluetooth';
   readonly name = 'Android Bluetooth (Cleanter)';
+
+  private async imageBlocks(base64Image: string): Promise<CleanterBlock[]> {
+    const image = new Image();
+    await new Promise<void>((resolve, reject) => {
+      image.onload = () => resolve();
+      image.onerror = () => reject(new Error('Gambar cetak tidak dapat dibaca.'));
+      image.src = `data:image/png;base64,${base64Image.replace(/^data:image\/png;base64,/, '')}`;
+    });
+
+    if (!image.naturalWidth || !image.naturalHeight) {
+      throw new Error('Ukuran gambar cetak tidak valid.');
+    }
+
+    // Keep each ESC/POS raster command small enough for a Bluetooth printer's buffer.
+    // The compositor has already dithered the full image, so crop without reprocessing.
+    const canvas = document.createElement('canvas');
+    canvas.width = image.naturalWidth;
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('Canvas cetak tidak tersedia.');
+
+    const blocks: CleanterBlock[] = [];
+    for (let y = 0; y < image.naturalHeight; y += 96) {
+      const height = Math.min(96, image.naturalHeight - y);
+      canvas.height = height;
+      context.drawImage(image, 0, y, image.naturalWidth, height, 0, 0, image.naturalWidth, height);
+      blocks.push({
+        type: 'image',
+        base64: canvas.toDataURL('image/png').replace(/^data:image\/png;base64,/, ''),
+        align: 'center',
+        dither: false,
+      });
+    }
+    return blocks;
+  }
 
   async checkHealth(settings: AdminSettings): Promise<{
     ready: boolean;
@@ -83,79 +118,71 @@ export class AndroidCleanterPrinter implements PrinterAdapter {
     const baseUrl = settings.cleanterBaseUrl.replace(/\/$/, '');
     const printUrl = `${baseUrl}/print`;
 
-    const payload: CleanterPrintRequest = {
-      paperWidth: settings.paperWidth || 80,
-      cut: settings.cutPaper || false,
-      reference: sessionRef.slice(0, 64),
-      content: [
-        {
-          type: 'image',
-          base64: base64Image,
-          align: 'center',
-          dither: false, // The compositor already dithered the complete raster.
-        },
-        {
-          type: 'feed',
-          lines: Math.max(1, settings.feedLines || 3),
-        },
-      ],
-    };
-
     try {
+      const payload: CleanterPrintRequest = {
+        paperWidth: settings.paperWidth || 80,
+        cut: settings.cutPaper || false,
+        reference: sessionRef.slice(0, 64),
+        content: [
+          ...await this.imageBlocks(base64Image),
+          { type: 'feed', lines: Math.max(1, settings.feedLines || 3) },
+        ],
+      };
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 25000);
+      const timeoutId = setTimeout(() => controller.abort(), 60000);
 
-      const response = await fetch(printUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-        },
-        body: JSON.stringify(payload),
-        signal: controller.signal,
-      });
+      try {
+        const response = await fetch(printUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
+          body: JSON.stringify(payload),
+          signal: controller.signal,
+        });
 
-      clearTimeout(timeoutId);
-
-      if (response.status === 200) {
-        const result = (await response.json()) as CleanterPrintResponse;
-        if (result.status !== 'queued' && result.status !== 'printed') {
+        if (response.status === 200) {
+          const result = (await response.json()) as CleanterPrintResponse;
+          if (result.status !== 'queued' && result.status !== 'printed') {
+            return {
+              success: false,
+              errorMessage: 'Status cetak dari Cleanter tidak dikenal.',
+              errorFix: 'Periksa status pekerjaan cetak di aplikasi Cleanter.',
+            };
+          }
+          // The bridge reports completion before physical output can be verified.
           return {
-            success: false,
-            errorMessage: 'Status cetak dari Cleanter tidak dikenal.',
-            errorFix: 'Periksa status pekerjaan cetak di aplikasi Cleanter.',
+            success: true,
+            needsConfirmation: true,
+            jobId: result.jobId,
           };
         }
-        // Cleanter can acknowledge a queued job before any paper comes out.
-        // Even "printed" is a bridge report, not physical output confirmation.
-        return {
-          success: true,
-          needsConfirmation: true,
-          jobId: result.jobId,
-        };
-      }
 
-      if (response.status === 503) {
-        const errorData = (await response.json()) as CleanterErrorResponse;
-        return {
-          success: false,
-          errorMessage: this.translateErrorCode(errorData.error, errorData.detail),
-          errorFix: errorData.fix || 'Periksa status printer bluetooth dan ketersediaan kertas.',
-        };
-      }
+        if (response.status === 503) {
+          const errorData = (await response.json()) as CleanterErrorResponse;
+          return {
+            success: false,
+            errorMessage: this.translateErrorCode(errorData.error, errorData.detail),
+            errorFix: errorData.fix || 'Periksa status printer bluetooth dan ketersediaan kertas.',
+          };
+        }
 
-      if (response.status === 400) {
-        const errorData = (await response.json()) as CleanterErrorResponse;
+        if (response.status === 400) {
+          const errorData = (await response.json()) as CleanterErrorResponse;
+          return {
+            success: false,
+            errorMessage: 'Permintaan cetak tidak valid (HTTP 400). ' + (errorData.detail || ''),
+          };
+        }
+
         return {
           success: false,
-          errorMessage: 'Permintaan cetak tidak valid (HTTP 400). ' + (errorData.detail || ''),
+          errorMessage: `Printer mengembalikan kode status ${response.status}.`,
         };
+      } finally {
+        clearTimeout(timeoutId);
       }
-
-      return {
-        success: false,
-        errorMessage: `Printer mengembalikan kode status ${response.status}.`,
-      };
     } catch (err: unknown) {
       const error = err as Error;
       if (error.name === 'AbortError') {
